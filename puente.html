@@ -11,9 +11,10 @@ body.puente .accion a.solo-puente{justify-content:center;margin-top:8px;backgrou
 <div id="tostada" role="status" hidden></div>
 <script>
 (function(){
-var URL_P=window.PUENTE_URL,$=function(i){return document.getElementById(i)};
-if(!URL_P)return;
-var llave=localStorage.getItem('pk')||'';
+var $=function(i){return document.getElementById(i)};
+var VALE=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\|[0-9a-f]{32,}$/;
+var codigo=localStorage.getItem('pk')||'';if(!VALE.test(codigo))codigo='';
+var URL_P=codigo.split('|')[0],llave=codigo.split('|')[1]||'';
 function enviar(cuerpo){cuerpo.k=llave;
 // text/plain evita la consulta previa del navegador, que Apps Script no atiende.
 return fetch(URL_P,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo),referrerPolicy:'no-referrer'})
@@ -27,7 +28,7 @@ window.PUENTE=llave?{gmail:gmail}:null;
 
 var caja=$('llave-puente');
 if(caja){var estado=$('estado-puente');estado.textContent=llave?'Conectado en este equipo.':'Falta pegar la llave de conexión en este equipo.';
-$('guardar-puente').onclick=function(){var v=caja.value.trim();if(v){localStorage.setItem('pk',v);location.reload()}};
+$('guardar-puente').onclick=function(){var v=caja.value.trim();if(!VALE.test(v)){estado.textContent='Esa llave está incompleta: copia la línea entera.';return}localStorage.setItem('pk',v);location.reload()};
 $('quitar-puente').hidden=!llave;$('quitar-puente').onclick=function(){localStorage.removeItem('pk');location.reload()}}
 if(!llave)return;
 document.body.classList.add('puente');
