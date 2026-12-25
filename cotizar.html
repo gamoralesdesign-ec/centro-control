@@ -1,0 +1,144 @@
+<style>
+.accion a[data-cotizar]{margin-top:8px;background:#A4825E;color:#fff}
+.coti label{display:block;font-size:12px;opacity:.75;margin:10px 0 2px}
+.coti input,.coti textarea{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #d9d2c3;border-radius:8px;background:#fff;font-family:inherit}
+.coti .item{border:1px solid #e2dccf;border-radius:10px;padding:10px;margin-top:10px}
+.coti .par{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.coti button,.previa button{width:100%;margin-top:10px;min-height:46px;border-radius:8px}
+.coti .menor{background:none;border:1px solid #A4825E;color:#233751}
+.previa table{display:table!important;width:100%;font-size:14px;border-collapse:collapse}.previa tr{display:table-row!important;background:none;border:0;margin:0;padding:0}
+.previa td{display:table-cell!important;padding:6px 0!important;border-bottom:1px solid #e2dccf;vertical-align:top;text-align:left}.previa td::before{content:none!important}.previa td:last-child{text-align:right;white-space:nowrap;padding-left:8px!important}
+.previa .total{font-size:22px;color:#233751;text-align:right;margin:8px 0}
+.previa .estado{min-height:20px;font-weight:700;color:#233751}
+</style>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var TALLER={correo:'fundisenos@gmail.com',wa:'+593 99 811 8920',zonas:'Guayaquil · Samborondón · Daule'};
+
+function el(t,a,hijos){var n=document.createElement(t);for(var k in a||{}){if(k==='text')n.textContent=a[k];else n.setAttribute(k,a[k])}(hijos||[]).forEach(function(h){h&&n.appendChild(h)});return n}
+function dinero(n){return 'USD '+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function numero(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0}
+function telefono(t){var d=String(t||'').replace(/\D/g,'');if(d.length===10&&d.indexOf('09')===0)d='593'+d.slice(1);return d.length>=10&&d.length<=15?d:''}
+function hoy(){return new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',day:'numeric',month:'long',year:'numeric'}).format(new Date())}
+function folio(){var p=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Guayaquil',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(/\D/g,'');return 'C-'+p.slice(2,8)+'-'+p.slice(8,12)}
+function calcular(c){c.sub=c.items.reduce(function(s,i){return s+Math.round(i.cant*i.precio*100)/100},0);c.impuesto=Math.round(c.sub*c.iva)/100;c.total=c.sub+c.impuesto;return c}
+
+// --- PDF sin librerías: texto en Helvetica/Times, codificación WinAnsi ---
+function ansi(s){return String(s).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7e\xa0-\xff]/g,'')}
+function ancho(s,t){var w=0;for(var i=0;i<s.length;i++){var c=s[i];w+=/[0-9$]/.test(c)?556:/[ .,:;!|'il]/.test(c)?270:/[A-ZÁÉÍÓÚÑ]/.test(c)?690:/[mwMW]/.test(c)?820:500}return w*t/1000}
+function partir(s,t,max){var out=[];ansi(s).split(/\n/).forEach(function(par){var l='';par.split(/\s+/).forEach(function(p){
+while(ancho(p,t)>max){var k=p.length;while(ancho(p.slice(0,k),t)>max)k--;if(l){out.push(l);l=''}out.push(p.slice(0,k));p=p.slice(k)}
+var x=l?l+' '+p:p;if(ancho(x,t)>max){out.push(l);l=p}else l=x});out.push(l)});return out}
+function pdf(c){var paginas=[],s='',y;
+function color(h){return [1,3,5].map(function(i){return (parseInt(h.substr(i,2),16)/255).toFixed(3)}).join(' ')}
+function caja(x,yy,w,h,col){s+=color(col)+' rg '+x+' '+yy+' '+w+' '+h+' re f\n'}
+function txt(x,yy,t,tam,f,col){s+='BT /'+(f||'H')+' '+tam+' Tf '+color(col||'#202725')+' rg '+x.toFixed(1)+' '+yy.toFixed(1)+' Td ('+ansi(t).replace(/([\\()])/g,'\\$1')+') Tj ET\n'}
+function der(yy,t,tam,f,col){txt(547-ancho(ansi(t),tam),yy,t,tam,f,col)}
+function nueva(){if(s)paginas.push(s);s='';caja(0,757,595,85,'#233751');caja(0,754,595,3,'#A4825E');
+txt(48,798,'Fundiseños',26,'T','#F3EFE7');txt(48,778,'Metal a medida',11,'H','#F3EFE7');
+der(800,'COTIZACIÓN',13,'B','#F3EFE7');der(783,c.folio,11,'H','#F3EFE7');der(768,c.fecha,10,'H','#F3EFE7');y=722}
+function cabe(h){if(y-h<80)nueva()}
+function bloque(titulo,texto){if(!texto)return;var ls=partir(texto,10.5,499);cabe(30);y-=8;txt(48,y,titulo,10,'B','#A4825E');y-=15;ls.forEach(function(l){cabe(14);txt(48,y,l,10.5);y-=14})}
+nueva();
+txt(48,y,'Para',10,'B','#A4825E');y-=17;txt(48,y,c.cliente,15,'T','#233751');y-=26;
+caja(48,y-6,499,20,'#F3EFE7');txt(54,y,'Trabajo',10,'B');txt(330,y,'Cant.',10,'B');txt(385,y,'Precio unit.',10,'B');der(y,'Importe',10,'B');y-=24;
+c.items.forEach(function(i){var ls=partir(i.desc,10.5,265);cabe(ls.length*14+10);
+ls.forEach(function(l,n){txt(54,y-n*14,l,10.5)});txt(330,y,String(i.cant),10.5);txt(385,y,dinero(i.precio),10.5);der(y,dinero(Math.round(i.cant*i.precio*100)/100),10.5);
+y-=ls.length*14+4;caja(48,y+4,499,.6,'#E2DCCF');y-=8});
+cabe(70);y-=6;if(c.iva){txt(385,y,'Subtotal',10.5);der(y,dinero(c.sub),10.5);y-=16;txt(385,y,'IVA '+c.iva+' %',10.5);der(y,dinero(c.impuesto),10.5);y-=20}
+txt(385,y,'Total',14,'B','#233751');der(y,dinero(c.total),14,'B','#233751');y-=26;
+bloque('Plazo de entrega',c.plazo);bloque('Forma de pago',c.pago);bloque('Validez de la cotización',c.validez);bloque('Notas',c.notas);
+caja(48,64,499,1,'#A4825E');txt(48,48,'WhatsApp '+TALLER.wa+'  ·  '+TALLER.correo,9.5);txt(48,34,TALLER.zonas,9.5);
+paginas.push(s);
+var obj=['<< /Type /Catalog /Pages 2 0 R >>','',
+'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+'<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>'],hijas=[];
+paginas.forEach(function(p){var n=obj.length+1;hijas.push(n+' 0 R');
+obj.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /H 3 0 R /B 4 0 R /T 5 0 R >> >> /Contents '+(n+1)+' 0 R >>');
+obj.push('<< /Length '+p.length+' >>\nstream\n'+p+'endstream')});
+obj[1]='<< /Type /Pages /Count '+hijas.length+' /Kids ['+hijas.join(' ')+'] >>';
+var o='%PDF-1.4\n',pos=[];obj.forEach(function(b,i){pos.push(o.length);o+=(i+1)+' 0 obj\n'+b+'\nendobj\n'});
+var x=o.length;o+='xref\n0 '+(obj.length+1)+'\n0000000000 65535 f \n'+pos.map(function(p){return ('000000000'+p).slice(-10)+' 00000 n \n'}).join('')+'trailer\n<< /Size '+(obj.length+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
+var a=new Uint8Array(o.length);for(var i=0;i<o.length;i++)a[i]=o.charCodeAt(i)&255;return a}
+
+// --- envío por el puente ---
+function b64(a){var s='';for(var i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)}
+function utf(s){return new TextEncoder().encode(s)}
+function renglones(s){return s.replace(/.{76}/g,'$&\r\n')}
+function asunto(s){var p=[],t='';Array.from(s).forEach(function(c){if(utf(t+c).length>42){p.push(t);t=''}t+=c});p.push(t);return p.map(function(x){return '=?UTF-8?B?'+b64(utf(x))+'?='}).join('\r\n ')}
+function saludo(c){return 'Hola '+c.cliente.split(/\s+/)[0]+', le saluda Fundiseños. Le comparto la cotización '+c.folio+' por '+dinero(c.total)+'. Quedo atento a sus dudas.'}
+function correo(c,bytes){var l='fd'+Date.now().toString(36),m=['To: '+c.correo,'Subject: '+asunto('Cotización '+c.folio+' · Fundiseños'),'MIME-Version: 1.0',
+'Content-Type: multipart/mixed; boundary="'+l+'"','','--'+l,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',
+renglones(b64(utf(saludo(c)+'\r\n\r\nFundiseños · Metal a medida\r\nWhatsApp '+TALLER.wa))),'--'+l,'Content-Type: application/pdf; name="'+c.folio+'.pdf"',
+'Content-Disposition: attachment; filename="'+c.folio+'.pdf"','Content-Transfer-Encoding: base64','',renglones(b64(bytes)),'--'+l+'--',''].join('\r\n');
+var s='sub'+Date.now().toString(36),todo='--'+s+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{}\r\n--'+s+'\r\nContent-Type: message/rfc822\r\n\r\n'+m+'\r\n--'+s+'--';
+return window.PUENTE.gmail({ruta:'messages/send?uploadType=multipart',metodo:'POST',subir:true,tipo:'multipart/related; boundary='+s,cuerpo:b64(utf(todo))})
+.then(function(r){if(!r||r.estado>=300)throw new Error('Gmail respondió '+(r?r.estado:'sin datos'))})}
+
+// Deja la cotización en la hoja; si el puente es anterior, se avisa sin frenar el envío.
+function registrar(c){if(c.anotada)return Promise.resolve('');var k=(localStorage.getItem('pk')||'').split('|');if(!k[1])return Promise.resolve(' No se anotó en la hoja.');
+return fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify({k:k[1],op:'anotar',que:'cotizacion',canal:c.canal,servicio:c.items[0].desc.slice(0,80),monto:String(c.total.toFixed(2))})})
+.then(function(r){return r.json()}).then(function(r){if(r.error)throw 0;c.anotada=true;return ' Anotada en la hoja.'}).catch(function(){return ' Aún no se anota en la hoja.'})}
+
+// --- pantallas ---
+function abrirHoja(){var h=$('hoja');if(h.hidden){h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'')}h.querySelector('.ficha').scrollTop=0}
+function campo(id,texto,attr){var i=el(attr.filas?'textarea':'input',attr);i.id=id;if(attr.filas)i.rows=attr.filas;return [el('label',{'for':id,text:texto}),i]}
+function formulario(c){var f=$('ficha');f.textContent='';f.appendChild(el('h2',{text:'Cotizar'}));
+var form=el('form',{'class':'coti',novalidate:''}),lista=el('div');
+function poner(g,v){g.forEach(function(n){form.appendChild(n)});g[1].value=v||''}
+poner(campo('q-cliente','Cliente',{maxlength:'80'}),c.cliente);
+poner(campo('q-correo','Correo',{inputmode:'email',autocomplete:'off',maxlength:'120'}),c.correo);
+poner(campo('q-tel','WhatsApp',{inputmode:'tel',maxlength:'20'}),c.tel);
+form.appendChild(lista);
+function item(i){i=i||{};var d=el('input',{'class':'q-desc',placeholder:'Portón en acero negro, 3 × 2 m…',maxlength:'300','aria-label':'Trabajo'}),
+q=el('input',{'class':'q-cant',type:'number',inputmode:'decimal',min:'0',step:'any','aria-label':'Cantidad'}),p=el('input',{'class':'q-precio',type:'number',inputmode:'decimal',min:'0',step:'0.01',placeholder:'0.00','aria-label':'Precio unitario en USD'});
+d.value=i.desc||'';q.value=i.cant||1;p.value=i.precio||'';
+lista.appendChild(el('div',{'class':'item'},[el('label',{text:'Trabajo'}),d,el('div',{'class':'par'},[el('div',{},[el('label',{text:'Cantidad'}),q]),el('div',{},[el('label',{text:'Precio unitario (USD)'}),p])])]))}
+(c.items.length?c.items:[{desc:c.trabajo}]).forEach(item);
+var mas=el('button',{type:'button','class':'menor',text:'+ Otro trabajo'});mas.onclick=function(){item()};form.appendChild(mas);
+poner(campo('q-iva','IVA % (vacío si el precio ya lo incluye o no aplica)',{type:'number',inputmode:'decimal',min:'0',max:'30'}),c.iva||'');
+poner(campo('q-plazo','Plazo de entrega',{maxlength:'200'}),c.plazo);
+poner(campo('q-pago','Forma de pago',{maxlength:'200'}),c.pago);
+poner(campo('q-validez','Validez',{placeholder:'15 días',maxlength:'80'}),c.validez);
+poner(campo('q-notas','Notas',{filas:3,maxlength:'800'}),c.notas);
+var falta=el('p',{'class':'g',role:'alert'});form.appendChild(falta);form.appendChild(el('button',{type:'submit',text:'Revisar cotización'}));
+form.onsubmit=function(e){e.preventDefault();
+c.cliente=$('q-cliente').value.trim();c.correo=$('q-correo').value.trim();c.tel=$('q-tel').value.trim();c.iva=numero($('q-iva').value);
+['plazo','pago','validez','notas'].forEach(function(k){c[k]=$('q-'+k).value.trim()});
+c.items=[].map.call(lista.children,function(n){return{desc:n.querySelector('.q-desc').value.trim(),cant:numero(n.querySelector('.q-cant').value),precio:numero(n.querySelector('.q-precio').value)}}).filter(function(i){return i.desc||i.precio});
+if(!c.cliente){falta.textContent='Falta el nombre del cliente.';return}
+if(!c.items.length||c.items.some(function(i){return !i.desc||!i.cant||!i.precio})){falta.textContent='Cada trabajo necesita descripción, cantidad y precio.';return}
+localStorage.setItem('coti',JSON.stringify({plazo:c.plazo,pago:c.pago,validez:c.validez}));
+previa(calcular(c))};
+f.appendChild(form);abrirHoja()}
+
+function previa(c){c.folio=c.folio||folio();c.fecha=hoy();c.anotada=false;
+var f=$('ficha');f.textContent='';var v=el('div',{'class':'previa'});
+v.appendChild(el('h2',{text:'Cotización '+c.folio}));v.appendChild(el('p',{text:c.cliente+' · '+c.fecha}));
+var t=el('table');c.items.forEach(function(i){t.appendChild(el('tr',{},[el('td',{text:i.cant+' × '+i.desc}),el('td',{text:dinero(Math.round(i.cant*i.precio*100)/100)})]))});
+if(c.iva){t.appendChild(el('tr',{},[el('td',{text:'IVA '+c.iva+' %'}),el('td',{text:dinero(c.impuesto)})]))}v.appendChild(t);
+v.appendChild(el('p',{'class':'total',text:'Total '+dinero(c.total)}));
+[['Plazo',c.plazo],['Pago',c.pago],['Validez',c.validez],['Notas',c.notas]].forEach(function(x){if(x[1])v.appendChild(el('p',{text:x[0]+': '+x[1]}))});
+var estado=el('p',{'class':'estado',role:'status'}),bytes=pdf(c),archivo=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(archivo);
+function boton(texto,clase,fn){var b=el('button',{type:'button','class':clase,text:texto});b.onclick=function(){fn(b)};v.appendChild(b);return b}
+function bajar(){var a=el('a',{href:url,download:c.folio+'.pdf'});document.body.appendChild(a);a.click();a.remove()}
+if(window.PUENTE&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(c.correo))boton('OK, enviar por correo a '+c.correo,'',function(b){b.disabled=true;estado.textContent='Enviando…';
+correo(c,bytes).then(function(){b.textContent='✓ Enviada por correo';estado.textContent='Enviada.';return registrar(c).then(function(m){estado.textContent='Enviada.'+m})})
+.catch(function(e){b.disabled=false;estado.textContent='No se envió: '+e.message})});
+else v.appendChild(el('p',{'class':'g',text:window.PUENTE?'Para enviarla por correo, toca «Editar» y escribe el correo del cliente.':'Para enviarla por correo, conecta este equipo en Ajustes.'}));
+boton('Enviar PDF por WhatsApp','',function(){var file=window.File&&new File([archivo],c.folio+'.pdf',{type:'application/pdf'});
+if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:saludo(c)}).then(function(){estado.textContent='Compartida.';registrar(c).then(function(m){estado.textContent='Compartida.'+m})}).catch(function(){estado.textContent='No se compartió.'});return}
+bajar();var n=telefono(c.tel);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(saludo(c)),'_blank','noopener');
+estado.textContent='Descargué el PDF: adjúntalo en el chat y toca enviar.'});
+boton('Descargar PDF','menor',bajar);
+boton('Editar','menor',function(){formulario(c)});
+v.appendChild(estado);f.appendChild(v);abrirHoja()}
+
+document.addEventListener('click',function(e){var a=e.target.closest('[data-cotizar]');if(!a)return;e.preventDefault();var d=a.dataset,g={};
+try{g=JSON.parse(localStorage.getItem('coti'))||{}}catch(x){}
+formulario({cliente:d.nombre||'',correo:d.correo||'',tel:d.tel||'',trabajo:d.trabajo||'',canal:d.canal||'Otro',items:[],plazo:g.plazo||'',pago:g.pago||'',validez:g.validez||''})});
+window.__cotiPdf=pdf;
+})();
+</script>
