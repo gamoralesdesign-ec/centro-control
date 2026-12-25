@@ -5,7 +5,7 @@ Corre en GitHub Actions. Secretos: GOOGLE_SA_KEY y CLAVE_PANEL.
 El repositorio y sus registros son públicos: nunca imprimir datos de la hoja.
 Prueba local: python3 generar.py --xlsx "ruta.xlsx"  (con CLAVE_PANEL en el entorno).
 """
-import base64, datetime as dt, hashlib, hmac, html, json, os, re, subprocess, sys
+import base64, datetime as dt, hashlib, hmac, html, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
@@ -35,9 +35,14 @@ def leer_hoja():
     cred = service_account.Credentials.from_service_account_info(
         json.loads(os.environ["GOOGLE_SA_KEY"]),
         scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
-    r = AuthorizedSession(cred).get(
-        f"https://sheets.googleapis.com/v4/spreadsheets/{HOJA}/values:batchGet",
-        params=[("ranges", p) for p in PESTANAS], timeout=60)
+    sesion = AuthorizedSession(cred)
+    for intento in range(5):
+        r = sesion.get(
+            f"https://sheets.googleapis.com/v4/spreadsheets/{HOJA}/values:batchGet",
+            params=[("ranges", p) for p in PESTANAS], timeout=60)
+        if r.status_code not in (429, 500, 502, 503, 504):
+            break
+        time.sleep(10 * (intento + 1))
     if r.status_code != 200:
         raise SystemExit(f"Google respondió {r.status_code} al leer la hoja")
     return {p: a_dicts(v.get("values", [])) for p, v in zip(PESTANAS, r.json()["valueRanges"])}
