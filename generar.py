@@ -23,8 +23,8 @@ CSS = (
     ":root{--tinta:#233751;--marfil:#F3EFE7;--grafito:#202725;--bronce:#A4825E;--papel:#FFFDF9;--linea:#E2DACB}"
     "*{box-sizing:border-box}body{margin:0;background:var(--marfil);color:var(--grafito);font:15px/1.45 Arial,Helvetica,sans-serif}"
     "h1,h2,.kpi b{font-family:Didot,'Bodoni 72','Playfair Display',Georgia,serif;font-weight:400}"
-    "header{background:var(--tinta);color:var(--marfil);display:flex;gap:12px;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:3px solid var(--bronce)}"
-    "header img{border-radius:8px}header h1{margin:0;font-size:24px}header p{margin:0;font-size:12px;opacity:.75}"
+    "header{background:var(--tinta);color:var(--marfil);display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:2px solid var(--bronce)}"
+    "header img{border:1px solid var(--bronce)}header h1{margin:0;font-size:19px;line-height:1.2}header p{margin:0;font-size:12px;opacity:.8}"
     "nav{display:flex;gap:4px;overflow-x:auto;background:var(--papel);border-bottom:1px solid var(--linea);padding:6px 12px;position:sticky;top:0;z-index:2;justify-content:safe center}"
     "main button,footer button,nav button{min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--tinta);background:var(--tinta);color:var(--marfil);font:inherit;cursor:pointer}"
     "button.sec{background:none;color:var(--tinta)}nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--grafito);white-space:nowrap;padding:8px 12px}"
@@ -448,8 +448,8 @@ def pintar(d, ahora):
     sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen")} for r in filas] for p, filas in d.items()}
     datos = json.dumps(sin_contacto, ensure_ascii=False).replace("<", "\\u003c")
     partes = [
-        f"<header><img src='{MONO}' alt='' width='44' height='44'><div><h1>Fundiseños</h1>"
-        f"<p>Centro de control · {ahora:%d/%m %H:%M}</p></div></header>",
+        f"<header><img src='{MONO}' alt='Fundiseños' width='34' height='34'><div><h1>Centro de control</h1>"
+        f"<p>Actualizado {ahora:%d/%m · %H:%M}</p></div></header>",
         f"<nav aria-label='Secciones'>{nav}</nav>", f"<main>{secciones}</main>",
         f"<script type='application/json' id='datos'>{datos}</script>", GUION,
         Path(__file__).with_name("asistente.html").read_text(encoding="utf-8"), TEMA,
