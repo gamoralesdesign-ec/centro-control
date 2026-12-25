@@ -1,4 +1,5 @@
 <style>
+.coti .fichas label{display:block;margin:0;position:relative;opacity:1}.coti .fichas input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .accion a[data-cotizar]{margin-top:8px;background:#A4825E;color:#fff}
 .coti label{display:block;font-size:12px;opacity:.75;margin:10px 0 2px}
 .coti input,.coti textarea{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #d9d2c3;border-radius:8px;background:#fff;font-family:inherit}
@@ -79,7 +80,7 @@ return window.PUENTE.gmail({ruta:'messages/send?uploadType=multipart',metodo:'PO
 
 // Deja la cotización en la hoja; si el puente es anterior, se avisa sin frenar el envío.
 function registrar(c){if(c.anotada)return Promise.resolve('');var k=(localStorage.getItem('pk')||'').split('|');if(!k[1])return Promise.resolve(' No se anotó en la hoja.');
-return fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify({k:k[1],op:'anotar',que:'cotizacion',canal:c.canal,servicio:c.items[0].desc.slice(0,80),monto:String(c.total.toFixed(2))})})
+return fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify({k:k[1],op:'anotar',que:'cotizacion',id:c.folio,canal:c.canal,servicio:c.items[0].desc.slice(0,80),monto:String(c.total.toFixed(2))})})
 .then(function(r){return r.json()}).then(function(r){if(r.error)throw 0;c.anotada=true;return ' Anotada en la hoja.'}).catch(function(){return ' Aún no se anota en la hoja.'})}
 
 // --- pantallas ---
@@ -91,6 +92,10 @@ function poner(g,v){g.forEach(function(n){form.appendChild(n)});g[1].value=v||''
 poner(campo('q-cliente','Cliente',{maxlength:'80'}),c.cliente);
 poner(campo('q-correo','Correo',{inputmode:'email',autocomplete:'off',maxlength:'120'}),c.correo);
 poner(campo('q-tel','WhatsApp',{inputmode:'tel',maxlength:'20'}),c.tel);
+var canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Sitio web','Biolink Instagram','Radio','Referido','Otro'];
+var previo=canales.filter(function(x){return x.toLowerCase()===String(c.canal).toLowerCase()})[0]||'Otro';
+var grupo=el('fieldset',{'class':'fichas'},[el('legend',{text:'Llegó por'})]);canales.forEach(function(x){
+var r=el('input',{type:'radio',name:'q-canal',value:x});r.checked=x===previo;grupo.appendChild(el('label',{},[r,el('span',{text:x})]))});form.appendChild(grupo);
 form.appendChild(lista);
 function item(i){i=i||{};var d=el('input',{'class':'q-desc',placeholder:'Portón en acero negro, 3 × 2 m…',maxlength:'300','aria-label':'Trabajo'}),
 q=el('input',{'class':'q-cant',type:'number',inputmode:'decimal',min:'0',step:'any','aria-label':'Cantidad'}),p=el('input',{'class':'q-precio',type:'number',inputmode:'decimal',min:'0',step:'0.01',placeholder:'0.00','aria-label':'Precio unitario en USD'});
@@ -105,7 +110,7 @@ poner(campo('q-validez','Validez',{placeholder:'15 días',maxlength:'80'}),c.val
 poner(campo('q-notas','Notas',{filas:3,maxlength:'800'}),c.notas);
 var falta=el('p',{'class':'g',role:'alert'});form.appendChild(falta);form.appendChild(el('button',{type:'submit',text:'Revisar cotización'}));
 form.onsubmit=function(e){e.preventDefault();
-c.cliente=$('q-cliente').value.trim();c.correo=$('q-correo').value.trim();c.tel=$('q-tel').value.trim();c.iva=numero($('q-iva').value);
+c.cliente=$('q-cliente').value.trim();c.correo=$('q-correo').value.trim();c.tel=$('q-tel').value.trim();var elegido=document.querySelector('[name=q-canal]:checked');c.canal=elegido?elegido.value:'Otro';c.iva=numero($('q-iva').value);
 ['plazo','pago','validez','notas'].forEach(function(k){c[k]=$('q-'+k).value.trim()});
 c.items=[].map.call(lista.children,function(n){return{desc:n.querySelector('.q-desc').value.trim(),cant:numero(n.querySelector('.q-cant').value),precio:numero(n.querySelector('.q-precio').value)}}).filter(function(i){return i.desc||i.precio});
 if(!c.cliente){falta.textContent='Falta el nombre del cliente.';return}
@@ -135,7 +140,8 @@ estado.textContent='Descargué el PDF: adjúntalo en el chat y toca enviar.'});
 if(window.CONTA)boton('Cliente aprobó: crear orden','',function(){window.CONTA.orden({id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2),entrega:c.plazo})});
 boton('Descargar PDF','menor',bajar);
 boton('Editar','menor',function(){formulario(c)});
-v.appendChild(estado);f.appendChild(v);abrirHoja()}
+v.appendChild(estado);f.appendChild(v);abrirHoja();
+if(window.CONTA)window.CONTA.guardar(c)}
 
 document.addEventListener('click',function(e){var a=e.target.closest('[data-cotizar]');if(!a)return;e.preventDefault();var d=a.dataset,g={};
 try{g=JSON.parse(localStorage.getItem('coti'))||{}}catch(x){}
