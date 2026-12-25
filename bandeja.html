@@ -39,7 +39,8 @@
 (function(){
 var CLIENTE=window.GMAIL_CLIENTE,CUENTA='fundisenos@gmail.com';
 var caja=document.getElementById('bandeja');
-if(!caja||!CLIENTE)return;
+var puente=window.PUENTE;
+if(!caja||!(CLIENTE||puente))return;
 var API='https://gmail.googleapis.com/gmail/v1/users/me/',SUBIR='https://gmail.googleapis.com/upload/gmail/v1/users/me/';
 var token=null,cliente=null,carpeta='INBOX',busqueda='',pagina='',turno=0,pendiente=null;
 
@@ -67,7 +68,11 @@ callback:function(r){if(r.error||!r.access_token)return pantallaEntrar('No se au
 pide('profile').then(function(p){if(p.emailAddress!==CUENTA){try{google.accounts.oauth2.revoke(token)}catch(x){}return pantallaEntrar('Entraste con otra cuenta. Usa '+CUENTA+'.')}
 armar();if(pendiente){var id=pendiente;pendiente=null;abrirMensaje(id)}}).catch(function(e){pantallaEntrar(e.message)})}});
 b.disabled=false}).catch(function(e){pantallaEntrar(e.message)})}
-function pide(ruta,op,base){op=op||{};op.headers=Object.assign({Authorization:'Bearer '+token},op.headers||{});
+function fallo(j,estado){return new Error((j&&j.error&&j.error.message)||('Gmail respondió '+estado))}
+function porPuente(ruta,op,base){op=op||{};var p={ruta:ruta,metodo:op.method||'GET',subir:base===SUBIR,tipo:(op.headers||{})['Content-Type']};
+return(op.body?new Response(op.body).arrayBuffer().then(function(x){p.cuerpo=b64(new Uint8Array(x))}):Promise.resolve()).then(function(){return puente.gmail(p)}).then(function(r){
+var j={};try{j=r.texto?JSON.parse(r.texto):{}}catch(e){}if(r.estado>=300)throw fallo(j,r.estado);return j})}
+function pide(ruta,op,base){if(puente)return porPuente(ruta,op,base);op=op||{};op.headers=Object.assign({Authorization:'Bearer '+token},op.headers||{});
 return fetch((base||API)+ruta,op).then(function(r){if(r.status===401){cerrarPantallas();pantallaEntrar('La sesión terminó. Vuelve a entrar.');throw new Error('La sesión terminó')}
 if(!r.ok)return r.json().catch(function(){return{}}).then(function(j){throw new Error((j.error&&j.error.message)||('Gmail respondió '+r.status))});
 return r.status===204?{}:r.text().then(function(t){return t?JSON.parse(t):{}})})}
@@ -220,8 +225,8 @@ if(soloGuardar){estado.textContent='Borrador guardado.';return}volver();setTimeo
 }
 
 document.addEventListener('click',function(e){var a=e.target.closest('[data-gmail]');if(!a)return;e.preventDefault();
-var id=a.getAttribute('data-gmail'),x=document.querySelector('#hoja .cerrar'),ir=function(){document.querySelector('.tab[data-v=Correo]').click();if(token)abrirMensaje(id);else pendiente=id};
+var id=a.getAttribute('data-gmail'),x=document.querySelector('#hoja .cerrar'),ir=function(){document.querySelector('.tab[data-v=Correo]').click();if(token||puente)abrirMensaje(id);else pendiente=id};
 if(x&&!document.getElementById('hoja').hidden){x.click();setTimeout(ir,120)}else ir()});
-pantallaEntrar();
+if(puente)armar();else pantallaEntrar();
 })();
 </script>
