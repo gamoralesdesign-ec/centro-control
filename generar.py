@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
-# La pestaña «Correo» la llena cada hora (texto recortado) el programa de operacion/nube/correo.
+# La pestaña «Correo» la llena cada hora (sin el texto) el programa de operacion/nube/correo.
 PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
@@ -230,6 +230,34 @@ def publicaciones_de_hoy(filas, ahora):
             "«Subido» sale de lo anotado en la hoja, no de las redes.</p>")
 
 
+def saludo(correos, seguimientos, programadas, del_mes, meta, ahora):
+    """Al entrar: saluda, pregunta por las novedades y, si se pide, las muestra y las lee."""
+    parte = "Buenos días" if ahora.hour < 12 else ("Buenas tardes" if ahora.hour < 19 else "Buenas noches")
+    hoy = [r for r in programadas if fecha_orden(r) == (ahora.month % 12, ahora.day)]
+    faltan = [r for r in hoy if any(x in str(r.get("redes", "")).lower() and x not in str(r.get("subido", "")).lower()
+                                   for x in ("instagram", "facebook", "tiktok", "whatsapp", "google"))]
+    una = lambda n, uno, varios: f"{n} {uno if n == 1 else varios}"
+    novedades = [una(correos, "correo por abrir", "correos por abrir") if correos else "No hay correos por abrir",
+                 una(seguimientos, "seguimiento pendiente", "seguimientos pendientes") if seguimientos else "No hay seguimientos pendientes",
+                 (f"Hoy falta subir: {', '.join(str(r.get('tema', '')) for r in faltan)}" if faltan else
+                  ("Lo programado para hoy ya está subido" if hoy else "Hoy no hay publicaciones programadas")),
+                 f"Meta del mes: USD {del_mes:,.0f} de {meta:,.0f}"]
+    lista = "".join(f"<li>{e(x)}</li>" for x in novedades)
+    return ("<aside id='saludo' hidden role='dialog' aria-label='Asistente'>"
+            f"<p id='s-texto'><b>{parte}.</b> ¿Quieres saber las novedades?</p><ul id='s-lista' hidden>{lista}</ul>"
+            "<div><button type='button' id='s-si'>Sí, cuéntame</button> <button type='button' id='s-no' class='sec'>Ahora no</button></div></aside>"
+            "<style>#saludo{position:fixed;right:12px;bottom:92px;width:min(330px,calc(100vw - 24px));box-sizing:border-box;z-index:99990;background:#233751;color:#F3EFE7;"
+            "border-radius:16px 16px 4px 16px;padding:14px 16px;box-shadow:0 8px 24px rgba(23,36,56,.35)}#saludo[hidden]{display:none}#saludo p{margin:0 0 10px}"
+            "#saludo ul{margin:0 0 10px;padding-left:18px;line-height:1.6}#saludo button{background:#F3EFE7;color:#233751;border:0;border-radius:999px;padding:10px 16px;font-weight:700}"
+            "#saludo button.sec{background:transparent;color:#F3EFE7;border:1px solid #6b7c95}#saludo[hidden],#saludo ul[hidden],#saludo button[hidden]{display:none}</style>"
+            "<script>(function(){var c=document.getElementById('saludo'),si=document.getElementById('s-si'),no=document.getElementById('s-no'),l=document.getElementById('s-lista'),voz=window.speechSynthesis;"
+            "if(sessionStorage.getItem('saludado'))return;c.hidden=false;"
+            "function cerrar(){sessionStorage.setItem('saludado','1');c.hidden=true;voz&&voz.cancel()}no.onclick=cerrar;"
+            "si.onclick=function(){l.hidden=false;si.hidden=true;no.textContent='Cerrar';document.getElementById('s-texto').textContent='Estas son las novedades:';"
+            "if(voz){var u=new SpeechSynthesisUtterance([].map.call(l.children,function(x){return x.textContent}).join('. ').replace(/USD/g,'dólares'));u.lang='es-US';voz.speak(u)}};"
+            "var fab=document.getElementById('fab');fab&&fab.addEventListener('click',cerrar)})();</script>")
+
+
 def mejor_publicacion(filas):
     if not filas:
         return ""
@@ -421,10 +449,8 @@ def pintar(d, ahora):
     def det_correo(r):
         ident = str(r.get("id", ""))
         url = "https://mail.google.com/mail/?authuser=fundisenos@gmail.com" + (f"#all/{ident}" if re.fullmatch(r"[0-9a-f]{10,20}", ident) else "")
-        cuerpo = str(r.get("texto", "")).lstrip("'") or "El texto llega con la próxima actualización del correo."
         return detalle(r.get("asunto", ""), [("De", r.get("de", "")), ("Fecha", r.get("fecha", "")), ("Estado", r.get("estado", ""))],
-                       (f"<a href='#' data-gmail='{e(ident)}'>Abrir y responder</a>" if GMAIL_CLIENTE and ident else externo(url, "Responder en Gmail")),
-                       f"<div class='cuerpo'>{e(cuerpo)}</div>")
+                       (f"<a href='#' data-gmail='{e(ident)}'>Abrir y responder</a>" if GMAIL_CLIENTE and ident else externo(url, "Responder en Gmail")))
 
     def det_meta(titulo, valor, meta):
         falta = max(0, meta - valor)
@@ -550,7 +576,7 @@ def pintar(d, ahora):
     secciones = "".join(f"<div class='vista' id='v-{n}'{'' if n == 'Hoy' else ' hidden'}>{''.join(c)}</div>" for n, c in vistas.items())
     secciones += "".join(DETALLES) + ("<div id='hoja' hidden><div class='velo'></div><div class='ficha' role='dialog' aria-modal='true'>"
                                       "<button class='cerrar' aria-label='Cerrar'>✕</button><div id='ficha'></div></div></div>")
-    sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen") and not (p == "Correo" and c in ("texto", "id"))} for r in filas] for p, filas in d.items()}
+    sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen") and not (p == "Correo" and c == "id")} for r in filas] for p, filas in d.items()}
     datos = json.dumps(sin_contacto, ensure_ascii=False).replace("<", "\\u003c")
     partes = [
         f"<header><img src='{MONO}' alt='Fundiseños' width='34' height='34'><div><h1>Centro de control</h1>"
@@ -560,6 +586,7 @@ def pintar(d, ahora):
         Path(__file__).with_name("asistente.html").read_text(encoding="utf-8"), TEMA,
         f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)}</script>",
         Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
+        saludo(len(sin_leer), len(seg), d["Programadas"], del_mes, meta_mes, ahora),
     ]
     css = CSS
     return ('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
