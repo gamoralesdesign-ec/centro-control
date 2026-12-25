@@ -10,6 +10,10 @@ body.puente .accion a.solo-puente{justify-content:center;margin-top:8px;backgrou
 .anota-f label{display:block;font-size:12px;opacity:.75;margin:8px 0 2px}
 .anota-f input,.anota-f select{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #d9d2c3;border-radius:8px;background:#fff}
 .anota-f button{width:100%;margin-top:14px;min-height:46px}
+.fichas{border:0;padding:0;margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px}.fichas legend{font-size:12px;opacity:.75;margin-bottom:6px;padding:0}
+.anota-f .fichas label{display:block;margin:0;opacity:1;position:relative}.anota-f .fichas input{position:absolute;opacity:0;width:1px;height:1px}
+.fichas span{display:flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid #d9d2c3;border-radius:999px;background:#fff;font-size:14px;cursor:pointer}
+.fichas input:checked+span{background:#233751;color:#F3EFE7;border-color:#233751;font-weight:700}.fichas input:focus-visible+span{outline:2px solid #A4825E;outline-offset:2px}
 #tostada{position:fixed;left:12px;right:12px;top:12px;z-index:100001;background:#233751;color:#F3EFE7;border-radius:12px;padding:12px 16px;max-width:520px;margin:0 auto}
 #tostada[hidden]{display:none}
 </style>
@@ -44,16 +48,17 @@ function anotar(datos,boton,hecho){boton&&(boton.style.pointerEvents='none');dec
 enviar(datos).then(function(){decir('Anotado en la hoja. Las cifras se recalculan en la próxima hora.');hecho&&hecho()})
 .catch(function(e){boton&&(boton.style.pointerEvents='');decir('No se anotó: '+e.message)})}
 
-function formulario(tipo){var venta=tipo==='venta',canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Referido','Otro'];
+function formulario(tipo){var venta=tipo==='venta',canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Radio','Referido','Otro'];
+function fichas(nombre,titulo,opciones){return'<fieldset class="fichas"><legend>'+titulo+'</legend>'+opciones.map(function(c,i){return'<label><input type="radio" name="'+nombre+'" value="'+c+'"'+(i?'':' checked')+'><span>'+c+'</span></label>'}).join('')+'</fieldset>'}
 $('ficha').innerHTML='<h2>'+(venta?'Anotar venta':'Anotar consulta')+'</h2><form class="anota-f">'
 +(venta?'<label for="a-monto">Monto contratado (USD)</label><input id="a-monto" type="number" inputmode="decimal" min="1" step="0.01" required>':'')
-+'<label for="a-canal">Llegó por</label><select id="a-canal">'+canales.map(function(c){return'<option>'+c+'</option>'}).join('')+'</select>'
++fichas('a-canal','Llegó por',canales)+fichas('a-origen','Tipo de cliente',['Nuevo','Recomendado','Recompra'])
 +'<label for="a-serv">Trabajo</label><input id="a-serv" placeholder="Portón, pasamanos, pérgola…" maxlength="80">'
 +'<label for="a-ciudad">Ciudad</label><select id="a-ciudad"><option value="">Sin dato</option><option>Guayaquil</option><option>Samborondón</option><option>Daule</option></select>'
 +'<button type="submit">Guardar</button></form>';
 var h=$('hoja');h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'');
 var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button');
-anotar({que:tipo,canal:$('a-canal').value,servicio:$('a-serv').value,ciudad:$('a-ciudad').value,monto:venta?$('a-monto').value:''},b,function(){h.querySelector('.cerrar').click()})}}
+anotar({que:tipo,canal:f.querySelector('[name=a-canal]:checked').value,origen:f.querySelector('[name=a-origen]:checked').value,servicio:$('a-serv').value,ciudad:$('a-ciudad').value,monto:venta?$('a-monto').value:''},b,function(){h.querySelector('.cerrar').click()})}}
 
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
