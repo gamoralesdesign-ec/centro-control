@@ -1,0 +1,30 @@
+<style>
+#estado-sis ul{list-style:none;margin:0;padding:0}#estado-sis li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #e2dccf}
+#estado-sis i{flex:none;width:11px;height:11px;border-radius:50%;margin-top:5px;background:#b9b2a3}#estado-sis .bien i{background:#2e7d4f}#estado-sis .mal i{background:#b3261e}#estado-sis .manual i{background:#c98a1b}
+#estado-sis small{display:block;opacity:.75}#estado-sis .total{font-size:30px;color:#233751;margin:0 0 6px}
+</style>
+<script>
+(function(){
+var c=document.getElementById('estado-sis');if(!c)return;
+var hecho=Date.parse(c.dataset.hecho);
+function hora(t){return new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t))}
+var filas=[];
+function pintar(){var ok=filas.filter(function(f){return f.e==='bien'}).length;c.textContent='';
+var h=document.createElement('h2');h.textContent='Estado del sistema';c.appendChild(h);
+var t=document.createElement('p');t.className='total';t.textContent=ok+' de '+filas.length+' en línea';c.appendChild(t);
+var u=document.createElement('ul');filas.forEach(function(f){var li=document.createElement('li');li.className=f.e;li.appendChild(document.createElement('i'));
+var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');b.textContent=f.n;s.textContent=f.d;d.appendChild(b);d.appendChild(s);li.appendChild(d);u.appendChild(li)});c.appendChild(u)}
+function fila(n,e,d){var f={n:n,e:e,d:d};filas.push(f);return f}
+var viejo=Date.now()-hecho>3*36e5;
+fila('Panel y hoja',viejo?'mal':'bien',(viejo?'Atrasado. ':'')+'Última lectura de la hoja: '+hora(hecho)+'. Se rehace cada hora.');
+var gm=fila('Correo y anotaciones',window.PUENTE?'':'mal',window.PUENTE?'Comprobando…':'Sin conectar en este equipo. Pega la llave en Ajustes.');
+fila('Cotizaciones','manual','Se arman y envían desde la ficha. Anotarlas en la hoja requiere actualizar el puente.');
+fila('Publicaciones','manual','Las fechas y «Subido» salen de la hoja; no se leen de las redes.');
+fila('Métricas de redes','manual','Cargadas a mano; no entran solas.');
+fila('Respaldo en GitHub y Obsidian','mal','El respaldo automático todavía no existe.');
+pintar();
+function probar(){if(!window.PUENTE)return;window.PUENTE.gmail({ruta:'profile',metodo:'GET'}).then(function(r){if(!r||r.estado!==200)throw 0;gm.e='bien';gm.d='El correo respondió: '+hora(Date.now())+'.';pintar()})
+.catch(function(){gm.e='mal';gm.d='No respondió a las '+hora(Date.now())+'. Revisa la conexión o la llave en Ajustes.';pintar()})}
+probar();setInterval(function(){if(!document.hidden)probar()},60000);
+})();
+</script>
