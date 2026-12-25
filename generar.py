@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
-# La pestaña «Correo» la llena cada hora, con texto recortado, el programa de operacion/nube/correo.
+# La pestaña «Correo» la llena cada hora (texto recortado) el programa de operacion/nube/correo.
 PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
