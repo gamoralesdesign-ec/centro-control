@@ -1,0 +1,57 @@
+<style>
+.solo-puente{display:none!important}body.puente .solo-puente{display:flex!important}
+.anotar{gap:8px;margin-bottom:12px}.anotar button{flex:1;min-height:46px;border-radius:999px}
+body.puente .accion a.solo-puente{justify-content:center;margin-top:8px;background:#F3EFE7;color:#233751;border:1px solid #A4825E}
+.anota-f label{display:block;font-size:12px;opacity:.75;margin:8px 0 2px}
+.anota-f input,.anota-f select{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #d9d2c3;border-radius:8px;background:#fff}
+.anota-f button{width:100%;margin-top:14px;min-height:46px}
+#tostada{position:fixed;left:12px;right:12px;top:12px;z-index:100001;background:#233751;color:#F3EFE7;border-radius:12px;padding:12px 16px;max-width:520px;margin:0 auto}
+#tostada[hidden]{display:none}
+</style>
+<div id="tostada" role="status" hidden></div>
+<script>
+(function(){
+var URL_P=window.PUENTE_URL,$=function(i){return document.getElementById(i)};
+if(!URL_P)return;
+var llave=localStorage.getItem('pk')||'';
+function enviar(cuerpo){cuerpo.k=llave;
+// text/plain evita la consulta previa del navegador, que Apps Script no atiende.
+return fetch(URL_P,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo),referrerPolicy:'no-referrer'})
+.then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error==='llave'?'La llave de conexión no es válida. Revísala en Ajustes.':r.error);return r})}
+
+// Los pedidos de correo que salen a la vez viajan juntos.
+var cola=[];
+function gmail(pedido){return new Promise(function(ok,mal){cola.push({p:pedido,ok:ok,mal:mal});if(cola.length===1)setTimeout(function(){var lote=cola;cola=[];
+enviar({op:'gmail',pedidos:lote.map(function(x){return x.p})}).then(function(r){lote.forEach(function(x,i){x.ok(r.respuestas[i])})}).catch(function(e){lote.forEach(function(x){x.mal(e)})})},15)})}
+window.PUENTE=llave?{gmail:gmail}:null;
+
+var caja=$('llave-puente');
+if(caja){var estado=$('estado-puente');estado.textContent=llave?'Conectado en este equipo.':'Falta pegar la llave de conexión en este equipo.';
+$('guardar-puente').onclick=function(){var v=caja.value.trim();if(v){localStorage.setItem('pk',v);location.reload()}};
+$('quitar-puente').hidden=!llave;$('quitar-puente').onclick=function(){localStorage.removeItem('pk');location.reload()}}
+if(!llave)return;
+document.body.classList.add('puente');
+
+var aviso;
+function decir(t){var n=$('tostada');n.textContent=t;n.hidden=false;clearTimeout(aviso);aviso=setTimeout(function(){n.hidden=true},5000)}
+function anotar(datos,boton,hecho){boton&&(boton.style.pointerEvents='none');decir('Anotando…');datos.op='anotar';
+enviar(datos).then(function(){decir('Anotado en la hoja. Las cifras se recalculan en la próxima hora.');hecho&&hecho()})
+.catch(function(e){boton&&(boton.style.pointerEvents='');decir('No se anotó: '+e.message)})}
+
+function formulario(tipo){var venta=tipo==='venta',canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Referido','Otro'];
+$('ficha').innerHTML='<h2>'+(venta?'Anotar venta':'Anotar consulta')+'</h2><form class="anota-f">'
++(venta?'<label for="a-monto">Monto contratado (USD)</label><input id="a-monto" type="number" inputmode="decimal" min="1" step="0.01" required>':'')
++'<label for="a-canal">Llegó por</label><select id="a-canal">'+canales.map(function(c){return'<option>'+c+'</option>'}).join('')+'</select>'
++'<label for="a-serv">Trabajo</label><input id="a-serv" placeholder="Portón, pasamanos, pérgola…" maxlength="80">'
++'<label for="a-ciudad">Ciudad</label><select id="a-ciudad"><option value="">Sin dato</option><option>Guayaquil</option><option>Samborondón</option><option>Daule</option></select>'
++'<button type="submit">Guardar</button></form>';
+var h=$('hoja');h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'');
+var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button');
+anotar({que:tipo,canal:$('a-canal').value,servicio:$('a-serv').value,ciudad:$('a-ciudad').value,monto:venta?$('a-monto').value:''},b,function(){h.querySelector('.cerrar').click()})}}
+
+document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
+if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
+var datos=d.anota==='seguimiento'?{que:'seguimiento',nombre:d.nombre,motivo:d.motivo}:{que:'subido',red:d.red,fecha:d.fecha,tema:d.tema};
+anotar(datos,a,function(){a.textContent='✓ Anotado'})});
+})();
+</script>
