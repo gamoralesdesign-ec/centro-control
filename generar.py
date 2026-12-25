@@ -835,3 +835,4 @@ if __name__ == "__main__":
         raise SystemExit(f"Falló: {type(err).__name__}")
 # Reconstrucción pedida el 25/12 tras anotar publicaciones.
 # Reconstrucción: canales nuevos e historial.
+# Reconstrucción: datos para factura.
