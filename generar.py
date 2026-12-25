@@ -134,6 +134,13 @@ def fecha_orden(r):
 
 
 DETALLES = []
+# Aplicación web de correo/Puente.gs. Vacío = correo con sesión de una hora y sin botones para anotar.
+PUENTE_URL = os.environ.get("PUENTE_URL", "")
+
+
+def anota(texto, tipo, **datos):
+    extra = "".join(f" data-{c}='{e(str(v))}'" for c, v in datos.items())
+    return f"<a href='#' class='solo-puente' data-anota='{tipo}'{extra}>{e(texto)}</a>"
 # Identificador público del acceso de Google (tipo "aplicación web"). Vacío = la bandeja integrada está apagada.
 GMAIL_CLIENTE = os.environ.get("GMAIL_CLIENTE", "45388558340-ue114pkrri5itqu4093tav7o7dj41i1t.apps.googleusercontent.com")
 
@@ -223,25 +230,36 @@ def publicaciones_de_hoy(filas, ahora):
                   ("Falta subir", ", ".join(f"{r.get('tema', '')} ({r.get('hora', '')})" for r in falta) or "Nada"),
                   ("Siguiente", f"{proximas[0].get('fecha', '')} · {proximas[0].get('hora', '')} · {proximas[0].get('tema', '')}" if proximas else "Sin fecha programada")]
         vista = toca_hoy or proximas[:1]
-        n = detalle(f"{red} hoy", campos, externo(subidas[red], f"Abrir {red}"), publicaciones(vista) if vista else "")
+        marcas = "".join(anota(f"Marcar subido: {r.get('tema', '')}", "subido", red=red, fecha=r.get("fecha", ""), tema=r.get("tema", "")) for r in falta)
+        n = detalle(f"{red} hoy", campos, externo(subidas[red], f"Abrir {red}") + marcas, publicaciones(vista) if vista else "")
         tarjetas += (f"<div class='dato{' pend' if falta else ''}' {toca(n)}>{LOGOS[k]} <small>{red}</small>"
                      f"<b>{len(hechas)}/{len(toca_hoy)}</b><small>{estado}</small></div>")
     return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Subidas de lo programado para hoy. "
             "«Subido» sale de lo anotado en la hoja, no de las redes.</p>")
 
 
-def saludo(correos, seguimientos, programadas, del_mes, meta, ahora):
-    """Al entrar: saluda, pregunta por las novedades y, si se pide, las muestra y las lee."""
+def saludo(correos, seg, ops, potenciales, programadas, del_mes, meta, ahora):
+    """Al entrar: saluda en voz alta, pregunta por las novedades y las dice empezando por lo que vende."""
     parte = "Buenos días" if ahora.hour < 12 else ("Buenas tardes" if ahora.hour < 19 else "Buenas noches")
+    abiertas = [r for r in ops if str(r.get("estado", "")).lower() not in ("ganado", "perdido")]
+    motivo = lambda patron: sum(bool(re.search(patron, str(r.get("motivo", "")), re.I)) for r in seg)
+    por_hacer = sum(not r.get("fecha_cotizacion") for r in abiertas) + motivo(r"pidi[oó] (costo|precio|cotiz|presupuesto|puerta)")
+    enviadas = sum(bool(r.get("fecha_cotizacion")) for r in abiertas) + motivo(r"(presupuesto|cotizaci[oó]n) enviad")
+    wa = sum("whatsapp" in str(r.get("canal", "")).lower() for r in seg)
+    redes = len(seg) - wa
     hoy = [r for r in programadas if fecha_orden(r) == (ahora.month % 12, ahora.day)]
     faltan = [r for r in hoy if any(x in str(r.get("redes", "")).lower() and x not in str(r.get("subido", "")).lower()
                                    for x in ("instagram", "facebook", "tiktok", "whatsapp", "google"))]
     una = lambda n, uno, varios: f"{n} {uno if n == 1 else varios}"
-    novedades = [una(correos, "correo por abrir", "correos por abrir") if correos else "No hay correos por abrir",
-                 una(seguimientos, "seguimiento pendiente", "seguimientos pendientes") if seguimientos else "No hay seguimientos pendientes",
-                 (f"Hoy falta subir: {', '.join(str(r.get('tema', '')) for r in faltan)}" if faltan else
-                  ("Lo programado para hoy ya está subido" if hoy else "Hoy no hay publicaciones programadas")),
-                 f"Meta del mes: USD {del_mes:,.0f} de {meta:,.0f}"]
+    novedades = [una(por_hacer, "cotización por hacer", "cotizaciones por hacer"),
+                 una(enviadas, "cotización enviada sin cerrar", "cotizaciones enviadas sin cerrar"),
+                 una(len(seg), "interesado con seguimiento pendiente", "interesados con seguimiento pendiente"),
+                 una(potenciales, "cliente potencial por contactar", "clientes potenciales por contactar"),
+                 f"Por responder: {wa} en WhatsApp y {redes} en redes sociales",
+                 una(correos, "correo por abrir", "correos por abrir")]
+    if faltan:
+        novedades.append(f"Hoy falta subir: {', '.join(str(r.get('tema', '')) for r in faltan)}")
+    novedades.append(f"Meta del mes: USD {del_mes:,.0f} de {meta:,.0f}")
     lista = "".join(f"<li>{e(x)}</li>" for x in novedades)
     return ("<aside id='saludo' hidden role='dialog' aria-label='Asistente'>"
             f"<p id='s-texto'><b>{parte}.</b> ¿Quieres saber las novedades?</p><ul id='s-lista' hidden>{lista}</ul>"
@@ -251,10 +269,13 @@ def saludo(correos, seguimientos, programadas, del_mes, meta, ahora):
             "#saludo ul{margin:0 0 10px;padding-left:18px;line-height:1.6}#saludo button{background:#F3EFE7;color:#233751;border:0;border-radius:999px;padding:10px 16px;font-weight:700}"
             "#saludo button.sec{background:transparent;color:#F3EFE7;border:1px solid #6b7c95}#saludo[hidden],#saludo ul[hidden],#saludo button[hidden]{display:none}</style>"
             "<script>(function(){var c=document.getElementById('saludo'),si=document.getElementById('s-si'),no=document.getElementById('s-no'),l=document.getElementById('s-lista'),voz=window.speechSynthesis;"
-            "if(sessionStorage.getItem('saludado'))return;c.hidden=false;"
+            "if(sessionStorage.getItem('saludado'))return;c.hidden=false;var sono=false;"
+            "function hablar(t){if(!voz)return;voz.cancel();var u=new SpeechSynthesisUtterance(t.replace(/USD/g,'dólares'));u.lang='es-US';u.onstart=function(){sono=true};voz.speak(u)}"
+            "var pregunta=document.getElementById('s-texto').textContent;hablar(pregunta);"
+            "document.addEventListener('pointerdown',function(ev){if(!sono&&!c.hidden&&!ev.target.closest('#saludo button'))hablar(pregunta)},{once:true});"
             "function cerrar(){sessionStorage.setItem('saludado','1');c.hidden=true;voz&&voz.cancel()}no.onclick=cerrar;"
             "si.onclick=function(){l.hidden=false;si.hidden=true;no.textContent='Cerrar';document.getElementById('s-texto').textContent='Estas son las novedades:';"
-            "if(voz){var u=new SpeechSynthesisUtterance([].map.call(l.children,function(x){return x.textContent}).join('. ').replace(/USD/g,'dólares'));u.lang='es-US';voz.speak(u)}};"
+            "hablar([].map.call(l.children,function(x){return x.textContent}).join('. '))};"
             "var fab=document.getElementById('fab');fab&&fab.addEventListener('click',cerrar)})();</script>")
 
 
@@ -440,7 +461,8 @@ def pintar(d, ahora):
     def det_seg(r):
         c = contacto.get(str(r.get("nombre", "")).lower(), {})
         return detalle(r.get("nombre", ""), [("Qué falta", r.get("motivo", "")), ("Canal", r.get("canal", "")), ("Desde", r.get("fecha", "")),
-                                            ("Prioridad", r.get("prioridad", "")), ("Último trabajo", c.get("ultimo_trabajo", ""))], enlace_seg(r))
+                                            ("Prioridad", r.get("prioridad", "")), ("Último trabajo", c.get("ultimo_trabajo", ""))],
+                       enlace_seg(r) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
 
     def det_cliente(r):
         return detalle(r.get("nombre", ""), [("Último trabajo", r.get("ultimo_trabajo", "")), ("Próxima acción", r.get("proxima_accion", "")),
@@ -495,7 +517,8 @@ def pintar(d, ahora):
              + "</div>")
 
     vistas = {
-        "Hoy": [panel],
+        "Hoy": ["<div class='anotar solo-puente'><button type='button' data-anota='consulta'>+ Consulta</button>"
+                "<button type='button' data-anota='venta'>+ Venta</button></div>", panel],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
@@ -555,11 +578,15 @@ def pintar(d, ahora):
     vistas["Ajustes"] = [
         "<h2 class='titulo'>Configuración</h2>",
         bloque("Asistente Gemini", ASISTENTE),
-        bloque("Correo de Gmail", "<ul class='lista'>" + estado("correo", "fundisenos@gmail.com", con_correo,
+        (bloque("Correo y anotaciones", "<p id='estado-puente' class='g'></p><p class='g'>Pega la llave de conexión una vez en cada equipo. "
+                "Se guarda solo aquí; con ella se lee y envía el correo y se anota en la hoja.</p>"
+                "<input id='llave-puente' type='password' placeholder='Llave de conexión' autocomplete='off' class='buscar'>"
+                "<button type='button' id='guardar-puente'>Guardar llave</button> <button type='button' id='quitar-puente' class='sec' hidden>Quitar de este equipo</button>") if PUENTE_URL else
+         bloque("Correo de Gmail", "<ul class='lista'>" + estado("correo", "fundisenos@gmail.com", con_correo,
                "El panel muestra los mensajes recientes." if con_correo else "Zernio ya lo tiene, pero el panel lee la hoja: falta tu permiso para el programa.") + "</ul>"
                + ("" if con_correo else "<ol><li>Abre el programa con la cuenta de Fundiseños.</li><li>Elige <b>instalar</b> y pulsa <b>Ejecutar</b>.</li>"
                   "<li>Revisa los permisos (leer el correo, escribir en tus hojas y ejecutarse cada hora) y acéptalos.</li></ol>")
-               + "<p><a href='https://script.google.com/home/projects/17IYqirz52u_2DQOSGayD093nhM1Rw6tAG7BFZTWAIirYjLa73Ad2bxd8/edit' rel='noreferrer'>Abrir el programa de correo</a></p>"),
+               + "<p><a href='https://script.google.com/home/projects/17IYqirz52u_2DQOSGayD093nhM1Rw6tAG7BFZTWAIirYjLa73Ad2bxd8/edit' rel='noreferrer'>Abrir el programa de correo</a></p>")),
         bloque("Redes sociales", "<ul class='lista'>"
                + estado("instagram", "Instagram", True, "@fundisenos_gye, en Zernio")
                + estado("facebook", "Facebook", True, "Fundiseños, en Zernio")
@@ -584,9 +611,10 @@ def pintar(d, ahora):
         f"<nav aria-label='Secciones'>{nav}</nav>", f"<main>{secciones}</main>",
         f"<script type='application/json' id='datos'>{datos}</script>", GUION,
         Path(__file__).with_name("asistente.html").read_text(encoding="utf-8"), TEMA,
-        f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)}</script>",
+        f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)};window.PUENTE_URL={json.dumps(PUENTE_URL)}</script>",
+        Path(__file__).with_name("puente.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
-        saludo(len(sin_leer), len(seg), d["Programadas"], del_mes, meta_mes, ahora),
+        saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
     ]
     css = CSS
     return ('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
