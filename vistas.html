@@ -1,18 +1,21 @@
 <style>
 nav button[hidden]{display:none!important}
 @media(max-width:640px){nav{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
-#modos{display:flex;gap:4px;max-width:520px;margin:10px auto 0;padding:4px;background:var(--papel);border:1px solid var(--linea);border-radius:999px;width:calc(100% - 24px)}
-#modos button{flex:1;min-height:40px;border:0;border-radius:999px;background:none;color:var(--grafito);font:inherit;font-size:13px;cursor:pointer}
-#modos button[aria-pressed=true]{background:#233751;color:#F3EFE7;font-weight:700}
-#tema{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #A4825E;background:none;color:#F3EFE7;display:grid;place-items:center;cursor:pointer}
-#tema svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#modos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:520px;margin:10px auto;padding:4px;background:var(--papel);border:1px solid var(--linea);border-radius:18px;width:calc(100% - 24px);box-sizing:border-box}
+#modos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;min-width:0;margin:0;padding:6px 2px;border:0;border-radius:14px;background:none;color:var(--grafito);font:inherit;font-size:12px;line-height:1.2;white-space:nowrap;cursor:pointer}
+#modos svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#modos button[aria-pressed=true]{background:#233751;color:#F3EFE7;font-weight:700;box-shadow:0 3px 10px rgba(35,55,81,.25)}
+#modos button:focus-visible{outline:2px solid #A4825E;outline-offset:2px}
+#ajustes{margin-left:auto;margin-right:8px}#tema,#ajustes{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #A4825E;background:none;color:#F3EFE7;display:grid;place-items:center;cursor:pointer}
+#ajustes[aria-pressed=true]{background:#A4825E;color:#fff}
+#tema svg,#ajustes svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media screen{
 html[data-tema=oscuro]{color-scheme:dark;--tinta:#DCE5F2;--marfil:#121A26;--grafito:#E9E4D9;--papel:#1B2636;--linea:#324158}
 html[data-tema=oscuro] body{background:#121A26}
 html[data-tema=oscuro] header{background:#0D141F;color:#F3EFE7}
 html[data-tema=oscuro] header h1{color:#F3EFE7}
 html[data-tema=oscuro] .g,html[data-tema=oscuro] small,html[data-tema=oscuro] main th,html[data-tema=oscuro] .card h3,html[data-tema=oscuro] td+td::before{color:#A9B3C2}
-html[data-tema=oscuro] main button:not(.sec),html[data-tema=oscuro] footer button{background:#35507A;border-color:#4A689A;color:#F5F2EA}
+html[data-tema=oscuro] main button:not(.sec):not(#x),html[data-tema=oscuro] footer button{background:#35507A;border-color:#4A689A;color:#F5F2EA}
 html[data-tema=oscuro] button.sec,html[data-tema=oscuro] main button.sec{background:none;border-color:#5B6E8C;color:#DCE5F2}
 html[data-tema=oscuro] #modos button[aria-pressed=true]{background:#35507A;color:#F5F2EA}
 html[data-tema=oscuro] input,html[data-tema=oscuro] textarea,html[data-tema=oscuro] select{background:#111A28!important;color:#E9E4D9!important;border-color:#3A4B66!important}
@@ -28,19 +31,24 @@ html[data-tema=oscuro] tr[data-d]:hover{background:#22304A}
 </style>
 <script>
 (function(){
-var VISTAS={comercial:['Comercial',['Hoy','Ventas','WhatsApp','Correo','Ajustes']],
-contable:['Contable',['Hoy','Caja','Ajustes']],
-marketing:['Marketing y CRM',['Hoy','Redes','WhatsApp','Correo','Mejoras','Ajustes']]};
+var VISTAS={comercial:['Comercial',['Hoy','Ventas','WhatsApp','Correo']],
+contable:['Contable',['Hoy','Caja','Compras','Inventario']],
+marketing:['Marketing y CRM',['Hoy','WhatsApp','Redes','Correo','Mejoras']]};
+var ICONO={comercial:'<path d="M4 8h16l-1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/>',contable:'<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',marketing:'<path d="M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6"/>'};
 var nav=document.querySelector('nav'),caja=document.createElement('div'),actual='comercial',botones={};
 caja.id='modos';caja.setAttribute('role','group');caja.setAttribute('aria-label','Vista');
+var ENGRANE;
 function modo(m){actual=m;localStorage.setItem('vista',m);
   Object.keys(botones).forEach(function(k){botones[k].setAttribute('aria-pressed',k===m)});
-  [].forEach.call(nav.querySelectorAll('.tab'),function(t){t.hidden=VISTAS[m][1].indexOf(t.dataset.v)<0})}
-Object.keys(VISTAS).forEach(function(k){var b=document.createElement('button');b.type='button';b.textContent=VISTAS[k][0];
-  b.onclick=function(){modo(k);ver(k==='contable'?'Caja':k==='marketing'?'Redes':'Hoy')};botones[k]=b;caja.appendChild(b)});
+  [].forEach.call(nav.querySelectorAll('.tab'),function(t){t.hidden=VISTAS[m][1].indexOf(t.dataset.v)<0});
+  [].forEach.call(document.querySelectorAll('#v-Hoy [data-modo]'),function(x){x.hidden=x.dataset.modo.indexOf(m)<0});
+  document.dispatchEvent(new CustomEvent('modo',{detail:m}))}
+Object.keys(VISTAS).forEach(function(k){var b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONO[k]+'</svg><span>'+VISTAS[k][0]+'</span>';
+  b.onclick=function(){modo(k);ver('Hoy')};botones[k]=b;caja.appendChild(b)});
 nav.parentNode.insertBefore(caja,nav);
 // Si un atajo abre una pestaña de otra vista, se cambia de vista para que se vea dónde estás.
-window.alVer=function(n){if(VISTAS[actual][1].indexOf(n)<0)Object.keys(VISTAS).some(function(k){if(VISTAS[k][1].indexOf(n)>=0){modo(k);return true}return false})};
+window.alVer=function(n){if(ENGRANE)ENGRANE.setAttribute('aria-pressed',n==='Ajustes');if(n==='Ajustes')return;if(VISTAS[actual][1].indexOf(n)<0)Object.keys(VISTAS).some(function(k){if(VISTAS[k][1].indexOf(n)>=0){modo(k);return true}return false})};
+var tabAjustes=nav.querySelector('.tab[data-v="Ajustes"]');
 var inicial=localStorage.getItem('vista');modo(VISTAS[inicial]?inicial:'comercial');
 
 var SOL='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></svg>';
@@ -49,6 +57,8 @@ var t=document.createElement('button');t.type='button';t.id='tema';
 function tema(o){document.documentElement.setAttribute('data-tema',o?'oscuro':'claro');t.innerHTML=o?SOL:LUNA;
   t.setAttribute('aria-label',o?'Cambiar a modo claro':'Cambiar a modo oscuro')}
 t.onclick=function(){var o=document.documentElement.getAttribute('data-tema')!=='oscuro';localStorage.setItem('tema',o?'oscuro':'claro');tema(o)};
-document.querySelector('header').appendChild(t);tema(localStorage.getItem('tema')==='oscuro');
+ENGRANE=document.createElement('button');ENGRANE.type='button';ENGRANE.id='ajustes';ENGRANE.setAttribute('aria-label','Ajustes');ENGRANE.setAttribute('aria-pressed','false');
+ENGRANE.innerHTML=tabAjustes.querySelector('svg').outerHTML;ENGRANE.onclick=function(){ver('Ajustes')};
+document.querySelector('header').appendChild(ENGRANE);document.querySelector('header').appendChild(t);tema(localStorage.getItem('tema')==='oscuro');
 })();
 </script>
