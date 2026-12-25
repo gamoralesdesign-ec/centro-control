@@ -522,7 +522,8 @@ def pintar(d, ahora):
     vistas = {
         "Hoy": ["<div class='anotar solo-puente'><button type='button' data-anota='consulta'>+ Consulta</button>"
                 "<button type='button' data-anota='venta'>+ Venta</button>"
-                "<button type='button' data-cotizar>+ Cotizar</button></div>", panel],
+                "<button type='button' data-cotizar>+ Cotizar</button></div>", panel,
+                f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}'></section>"],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
@@ -614,6 +615,7 @@ def pintar(d, ahora):
         Path(__file__).with_name("puente.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("cotizar.html").read_text(encoding="utf-8"),
+        Path(__file__).with_name("estado.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
     ]
     css = CSS
