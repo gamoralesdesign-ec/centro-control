@@ -417,9 +417,9 @@ def facturas_emitidas(filas):
     cuerpo = (f"<p><b>{len(filas)} facturas · USD {total:,.2f}</b> (con IVA). Facturado no es lo mismo que cobrado.</p>"
               + tabla(["Fecha", "Cliente", "Total", "IVA", "Factura"],
                       [[e(r.get("fecha", "")), e(r.get("cliente", "")), f"USD {num(r.get('total_usd')):,.2f}",
-                        f"USD {num(r.get('iva_usd')):,.2f}", e(str(r.get("numero", ""))[-4:])] for r in filas])
-              + "<p class='g'>Fuente: PDF de facturas guardados en la Mac; falta cotejar con el SRI. "
-              "No aparecen la 2340 ni la 2342.</p>")
+                        f"USD {num(r.get('iva_usd')):,.2f}" if str(r.get("iva_usd", "")).strip() else "—", e(str(r.get("numero", ""))[-4:])] for r in filas])
+              + "<p class='g'>Cotejadas con el Facturador SRI el 25/12/2026 (autorizadas, 01/01 a 25/12). "
+              "La 2340 no aparece entre las autorizadas.</p>")
     return bloque("Facturas emitidas 2026", cuerpo)
 
 
