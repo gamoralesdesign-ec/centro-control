@@ -62,7 +62,7 @@ CSS += (
     ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
     ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
     ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
-    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
+    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
@@ -667,6 +667,20 @@ def historial_redes(filas, programadas):
                    + f"<p class='g'>Por alcance. Zernio entrega desde el {e(desde)}; copiado el {e(corte)}.</p>"))
 
 
+def enlaces_origen():
+    """Un enlace a WhatsApp por canal: el mensaje ya escrito dice de dónde llega la persona."""
+    canales = [("Sitio web", "les escribo desde su página web"), ("Biolink Instagram", "vengo del enlace de su Instagram"),
+               ("Facebook", "los vi en Facebook"), ("TikTok", "los vi en TikTok"), ("Google", "los encontré en Google"),
+               ("Radio", "los escuché en la radio")]
+    filas = []
+    for canal, frase in canales:
+        url = "https://wa.me/593998118920?text=" + quote(f"Hola Fundiseños, {frase} y quiero una cotización.")
+        filas.append(f"<li><div><b>{e(canal)}</b><small>«… {e(frase)} …»</small></div>"
+                     f"<button type='button' class='sec' data-u='{e(url)}' onclick=\"var b=this;navigator.clipboard.writeText(b.dataset.u).then(function(){{b.textContent='Copiado'}},function(){{prompt('Copia el enlace',b.dataset.u)}})\">Copiar</button></li>")
+    return bloque("Enlaces de origen", "<ul class='origen'>" + "".join(filas) + "</ul>"
+                  "<p class='g'>Pon cada enlace en su canal. Cuando llegue ese mensaje, anota la consulta con ese mismo canal.</p>")
+
+
 def pintar(d, ahora):
     seg = sorted((r for r in d["Seguimientos"] if r.get("estado", "").lower() == "pendiente"),
                  key=lambda r: r.get("prioridad", ""))
@@ -782,12 +796,19 @@ def pintar(d, ahora):
     proximos = ("<ul class='lista'>" + "".join(
         f"<li {toca(i)}>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('motivo', ''))}</small></li>" for r, i in zip(seg[:3], ids_seg))
         + "</ul><p><a href='#' data-ir='Ventas'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
+    por_red = Counter(r.get("canal", "") or "Sin dato" for r in seg)
+    mensajes = (("<div class='datos kpis'>" + "".join(
+                    f"<div class='dato'>{logos_de(red)}<b>{n}</b><small>{e(red)}</small></div>" for red, n in por_red.most_common()) + "</div>"
+                 + "<ul class='lista'>" + "".join(
+                    f"<li {toca(i)}>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('canal', ''))} · {e(r.get('motivo', ''))} · desde {e(r.get('fecha', ''))}</small></li>"
+                    for r, i in zip(seg, ids_seg)) + "</ul>") if seg else "<p class='g'>No hay mensajes por responder.</p>")
+    mensajes += "<p class='g'>Salen de los seguimientos anotados en la hoja; toca un nombre para responder.</p>"
     panel = ("<div class='panel'>"
              + de_modo(bloque(titulo_correo, correos), "comercial marketing")
              + de_modo(ultimas_redes, "marketing")
              + de_modo(bloque("Publicaciones de hoy", publicaciones_de_hoy(d["Programadas"], ahora)), "marketing")
              + de_modo(bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"])), "marketing")
-             + de_modo(bloque(f"Seguimientos pendientes ({len(seg)})", proximos), "comercial")
+             + de_modo(bloque(f"Mensajes por responder ({len(seg)})", mensajes), "comercial marketing")
              + de_modo(bloque("Meta del mes", "<div class='anillos'>"
                               + aro(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>"), "comercial")
              + "</div>")
