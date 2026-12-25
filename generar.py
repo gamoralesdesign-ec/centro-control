@@ -5,6 +5,7 @@ Corre en GitHub Actions. Secretos: GOOGLE_SA_KEY y CLAVE_PANEL.
 El repositorio y sus registros son públicos: nunca imprimir datos de la hoja.
 Prueba local: python3 generar.py --xlsx "ruta.xlsx"  (con CLAVE_PANEL en el entorno).
 """
+import calendar
 import base64, datetime as dt, hashlib, hmac, html, json, os, re, subprocess, sys, time
 from collections import Counter
 from pathlib import Path
@@ -12,7 +13,7 @@ from urllib.parse import quote
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
 # La pestaña «Correo» la llena cada hora (sin el texto) el programa de operacion/nube/correo.
-PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas", "Facturas"]
+PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas", "Facturas", "Ordenes", "Movimientos", "Publicaciones"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
 VUELTAS = 600000
@@ -61,6 +62,7 @@ CSS += (
     ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
     ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
     ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
+    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
@@ -96,6 +98,8 @@ ICONOS = {
     "WhatsApp": '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.700z"/>',
     "Correo": '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
     "Caja": '<path d="M3 7h18v12H3zM3 7l2-3h12l2 3M16 13h2"/>',
+    "Compras": '<path d="M4 5h2l2 11h10l2-8H7"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>',
+    "Inventario": '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>',
     "Mejoras": '<path d="M9 6h11M9 12h11M9 18h11M3.500 6l1 1 2-2M3.500 12l1 1 2-2M3.500 18l1 1 2-2"/>',
 }
 
@@ -429,6 +433,240 @@ def barra(titulo, valor, meta):
             f"<div class='bar'><i style='width:{p}%'></i></div>")
 
 
+def usd(v):
+    return f"USD {v:,.2f}"
+
+
+def datos_grandes(pares):
+    return "<div class='datos kpis'>" + "".join(
+        f"<div class='dato'><b>{e(v)}</b><small>{e(t)}</small></div>" for t, v in pares) + "</div>"
+
+
+def barras_usd(filas, vacio):
+    if not filas:
+        return f"<p class='g'>{e(vacio)}</p>"
+    tope = max(v for _, v in filas) or 1
+    return "<div class='barras plata'>" + "".join(
+        f"<div class='fila'><span>{e(t)}</span><span class='riel'><i style='width:{v * 100 / tope:.1f}%'></i></span><b>USD {v:,.0f}</b></div>"
+        for t, v in filas) + "</div>"
+
+
+def total_factura(r):
+    return numero(str(r.get("total_usd", "")))
+
+
+def es_venta(o):
+    return numero(o.get("monto_contratado_usd")) > 0
+
+
+def tipo_cliente(o):
+    f = str(o.get("fuente_atribucion", "")).lower()
+    return next((t.capitalize() for t in ("nuevo", "recomendado", "recompra") if t in f), "Sin dato")
+
+
+def con_intencion(o):
+    """Intención de compra: marcada como alta al anotar, o ya llegó a cotización o venta."""
+    return "intención alta" in str(o.get("fuente_atribucion", "")).lower() or bool(o.get("fecha_cotizacion")) or es_venta(o)
+
+
+def kpis_whatsapp(ops, facturas, por_responder, por_escribir, mes):
+    wa = [o for o in ops if "whatsapp" in str(o.get("canal_origen", "")).lower()]
+    chats = [o for o in wa if str(o.get("fecha_primer_contacto", "")).startswith(mes)]
+    intencion = [o for o in chats if con_intencion(o)]
+    cotizados = [o for o in wa if str(o.get("fecha_cotizacion", "")).startswith(mes)]
+    ventas = [o for o in wa if es_venta(o) and str(o.get("fecha_cierre", "")).startswith(mes)]
+    vendido = sum(numero(o.get("monto_contratado_usd")) for o in ventas)
+    pct = lambda a, b: f"{100 * a / b:.0f}%" if b else "—"
+    reales = [v for v in map(total_factura, facturas) if v]
+    cuerpo = datos_grandes([
+        ("chats recibidos", len(chats)), ("con intención de compra", len(intencion)), ("intención sobre chats", pct(len(intencion), len(chats))),
+        ("cotizados", len(cotizados)), ("ventas", len(ventas)), ("cierre sobre chats", pct(len([o for o in chats if es_venta(o)]), len(chats))),
+        ("vendido por WhatsApp", f"USD {vendido:,.0f}"), ("ticket promedio WhatsApp", f"USD {vendido / len(ventas):,.0f}" if ventas else "—"),
+        ("ticket facturado 2026, total", f"USD {sum(reales) / len(reales):,.0f}" if reales else "—"),
+        ("por responder", por_responder), ("clientes para escribir", por_escribir)])
+    cuerpo += ("<p class='g'>Chats, cotizados y ventas del mes salen de lo que anotas con «+ Consulta», «+ Venta» y «Cotizar». "
+               "WhatsApp no está conectado, así que los chats no se cuentan solos.</p>")
+    origen = Counter(tipo_cliente(o) for o in chats)
+    return (bloque("WhatsApp este mes", cuerpo)
+            + bloque("Del chat a la venta", barras([("Chats", len(chats)), ("Con intención", len(intencion)),
+                                                     ("Cotizados", len(cotizados)), ("Ventas", len(ventas))]))
+            + bloque("Quién escribe", barras([(e(t), n) for t, n in origen.most_common()], "Todavía no hay chats anotados este mes.")))
+
+
+def detalle_ventas(facturas, ops, ordenes, movimientos, ahora):
+    """Desglose de 2026: lo facturado sale del SRI; lo demás, de lo anotado en el panel."""
+    nombres = "Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split()
+    fact = [r for r in facturas if r.get("numero")]
+    total = sum(map(total_factura, fact))
+    meses, clientes = {}, {}
+    for r in fact:
+        meses.setdefault(str(r.get("fecha", ""))[:7], []).append(total_factura(r))
+        clientes.setdefault(str(r.get("cliente", "")) or "Sin nombre", []).append(r)
+    mejores = sorted(clientes.items(), key=lambda x: -sum(map(total_factura, x[1])))
+    nombre_mes = lambda m: nombres[int(m[5:7]) - 1] if re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", m) else m or "Sin fecha"
+    mes = ahora.strftime("%Y-%m")
+    del_mes = [o for o in ops if es_venta(o) and str(o.get("fecha_cierre", "")).startswith(mes)]
+    vendido = sum(numero(o.get("monto_contratado_usd")) for o in del_mes)
+    dias_mes = calendar.monthrange(ahora.year, ahora.month)[1]
+    pct = lambda t: f"{100 * sum(tipo_cliente(o) == t for o in del_mes) / len(del_mes):.0f}%" if del_mes else "—"
+    top3 = sum(sum(map(total_factura, v)) for _, v in mejores[:3])
+    este_mes = datos_grandes([
+        ("vendido", f"USD {vendido:,.0f}"), ("ventas", len(del_mes)), ("ticket promedio", f"USD {vendido / len(del_mes):,.0f}" if del_mes else "—"),
+        ("proyección al cierre del mes", f"USD {vendido / ahora.day * dias_mes:,.0f}" if del_mes else "—"),
+        ("nuevos", pct("Nuevo")), ("recomendados", pct("Recomendado")), ("recompra", pct("Recompra")),
+        ("concentración: 3 mayores clientes 2026", f"{100 * top3 / total:.0f}%" if total else "—")])
+    por_dia = {}
+    for o in del_mes:
+        dia = str(o.get("fecha_cierre", ""))[:10]
+        por_dia[dia] = por_dia.get(dia, 0) + numero(o.get("monto_contratado_usd"))
+    cobros = [m for m in movimientos if str(m.get("tipo", "")).lower() == "cobro"]
+    pagos = {}
+    for m in cobros:
+        k = str(m.get("metodo", "")) or "Sin dato"
+        pagos[k] = pagos.get(k, 0) + numero(str(m.get("monto_usd", "")))
+    cartera = []
+    for o in ordenes:
+        if str(o.get("estado", "")).lower() == "anulada":
+            continue
+        saldo = numero(str(o.get("total_usd", ""))) - sum(numero(str(m.get("monto_usd", ""))) for m in cobros if m.get("orden") == o.get("id"))
+        if saldo > 0.005:
+            try:
+                dias = (ahora.date() - dt.date.fromisoformat(str(o.get("fecha", ""))[:10])).days
+            except ValueError:
+                dias = 0
+            cartera.append((saldo, dias, o))
+    cartera.sort(key=lambda x: -x[0])
+    resumen = datos_grandes([
+        ("facturado", f"USD {total:,.0f}"), ("facturas", len(fact)), ("ticket promedio", f"USD {total / len(fact):,.0f}" if fact else "—"),
+        ("factura más alta", f"USD {max(map(total_factura, fact)):,.0f}" if fact else "—"),
+        ("clientes", len(clientes)), ("repitieron", sum(len(v) > 1 for v in clientes.values()))])
+    h = bloque("Ventas de este mes", este_mes + "<p class='g'>Sale de las ventas anotadas en el panel.</p>")
+    h += bloque("Ventas por día", barras_usd([(d[8:] + "/" + d[5:7], v) for d, v in sorted(por_dia.items())], "Todavía no hay ventas anotadas este mes."))
+    h += bloque("Cartera por cobrar", datos_grandes([("cartera total", f"USD {sum(c[0] for c in cartera):,.0f}"),
+                ("con más de 30 días", f"USD {sum(c[0] for c in cartera if c[1] > 30):,.0f}"), ("órdenes con saldo", len(cartera))])
+                + tabla(["Cliente", "Trabajo", "Saldo", "Días"], [[e(o.get("cliente", "")), e(o.get("trabajo", "")), usd(s), str(d)] for s, d, o in cartera],
+                        "Sin órdenes con saldo. Se llena al crear órdenes en Caja."))
+    h += bloque("Formas de pago", barras_usd(sorted(pagos.items(), key=lambda x: -x[1]), "Todavía no hay cobros registrados en Caja."))
+    h += bloque("Facturado 2026", resumen + "<p class='g'>Facturas autorizadas del SRI. Facturado no es lo mismo que cobrado.</p>")
+    h += bloque("Facturado por mes", barras_usd([(nombre_mes(m), sum(v)) for m, v in sorted(meses.items())], "Sin facturas.")
+                + (tabla(["Mes", "Facturas", "Total", "Ticket promedio"],
+                         [[e(nombre_mes(m)), str(len(v)), usd(sum(v)), usd(sum(v) / len(v))] for m, v in sorted(meses.items())]) if meses else ""))
+    h += bloque("Clientes principales 2026", tabla(["Cliente", "Facturas", "Total", "Parte del total", "Última"],
+                [[e(c), str(len(v)), usd(sum(map(total_factura, v))), f"{100 * sum(map(total_factura, v)) / total:.0f}%" if total else "—",
+                  e(max(str(r.get("fecha", "")) for r in v))] for c, v in mejores], "Sin facturas."))
+
+    def grupo(titulo, clave):
+        g = {}
+        for o in ops:
+            g.setdefault(clave(o) or "Sin dato", []).append(o)
+        filas = sorted(g.items(), key=lambda x: -sum(numero(o.get("monto_contratado_usd")) for o in x[1]))
+        return bloque(titulo, tabla([titulo.split()[-1].capitalize(), "Consultas", "Cotizadas", "Ventas", "Vendido"],
+                      [[e(k), str(len(v)), str(sum(bool(o.get("fecha_cotizacion")) for o in v)), str(sum(map(es_venta, v))),
+                        usd(sum(numero(o.get("monto_contratado_usd")) for o in v))] for k, v in filas], "Todavía no hay consultas anotadas."))
+
+    h += grupo("Ventas por canal", lambda o: str(o.get("canal_origen", "")))
+    h += grupo("Ventas por tipo de cliente", tipo_cliente)
+    h += grupo("Ventas por servicio", lambda o: str(o.get("servicio", "")))
+    h += grupo("Ventas por ciudad", lambda o: str(o.get("ciudad", "")))
+    ganadas = sorted(filter(es_venta, ops), key=lambda o: str(o.get("fecha_cierre", "")), reverse=True)
+    h += bloque(f"Venta por venta ({len(ganadas)})", tabla(["Fecha", "Trabajo", "Canal", "Ciudad", "Monto"],
+                [[e(o.get("fecha_cierre", "")), e(o.get("servicio", "")), e(o.get("canal_origen", "")), e(o.get("ciudad", "")),
+                  usd(numero(o.get("monto_contratado_usd")))] for o in ganadas], "Todavía no hay ventas anotadas en el panel."))
+    return h
+
+
+def kpis_hoy(titulo, pares):
+    """pares: (etiqueta, valor, pestaña que se abre al tocar)."""
+    return (f"<h2>{e(titulo)}</h2><div class='datos kpis'>" + "".join(
+        f"<a href='#' class='dato' data-ir='{ir}'><b>{e(v)}</b><small>{e(t)}</small></a>" for t, v, ir in pares) + "</div>")
+
+
+def de_modo(html_, modos):
+    """Muestra el bloque solo en las vistas indicadas del switch."""
+    return html_.replace("<section class='card'", f"<section data-modo='{modos}' class='card'", 1)
+
+
+def hoy_por_vista(d, ops, mes, meta_mes, n_seg, n_antiguos, n_wa):
+    de_mes = lambda filas, campo: [r for r in filas if str(r.get(campo, "")).startswith(mes)]
+    monto = lambda v: f"USD {v:,.0f}"
+    ventas = [o for o in de_mes(ops, "fecha_cierre") if es_venta(o)]
+    vendido = sum(numero(o.get("monto_contratado_usd")) for o in ventas)
+    comercial = kpis_hoy("Ventas hoy", [
+        ("vendido este mes", monto(vendido), "Ventas"), ("de la meta", f"{100 * vendido / meta_mes:.0f}%" if meta_mes else "—", "Ventas"),
+        ("ventas", len(ventas), "Ventas"), ("ticket promedio", monto(vendido / len(ventas)) if ventas else "—", "Ventas"),
+        ("cotizaciones del mes", len(de_mes(ops, "fecha_cotizacion")), "Ventas"), ("seguimientos", n_seg, "Ventas")])
+
+    movs = d["Movimientos"]
+    suma = lambda tipo, filas: sum(numero(str(m.get("monto_usd", ""))) for m in filas if str(m.get("tipo", "")).lower() == tipo)
+    del_mes = de_mes(movs, "fecha")
+    vivas = [o for o in d["Ordenes"] if str(o.get("estado", "")).lower() != "anulada"]
+    por_cobrar = sum(numero(str(o.get("total_usd", ""))) - suma("cobro", [m for m in movs if m.get("orden") == o.get("id")]) for o in vivas)
+    fact = [r for r in d["Facturas"] if r.get("numero")]
+    contable = kpis_hoy("Contabilidad hoy", [
+        ("cobrado este mes", monto(suma("cobro", del_mes)), "Caja"), ("gastos este mes", monto(suma("gasto", del_mes)), "Compras"),
+        ("caja del mes", f"{'−' if suma('cobro', del_mes) < suma('gasto', del_mes) else ''}USD {abs(suma('cobro', del_mes) - suma('gasto', del_mes)):,.0f}", "Caja"),
+        ("por cobrar", monto(por_cobrar), "Caja"), ("facturado este mes", monto(sum(map(total_factura, de_mes(fact, "fecha")))), "Caja"),
+        ("facturado 2026", monto(sum(map(total_factura, fact))), "Caja")])
+
+    chats = [o for o in de_mes(ops, "fecha_primer_contacto") if "whatsapp" in str(o.get("canal_origen", "")).lower()]
+    cifra = {str(r.get("indicador", "")): r.get("valor", "") for r in d["Redes"]}
+    seguidores = sum(numero(v) for k, v in cifra.items() if k.lower().endswith("seguidores"))
+    crm = kpis_hoy("Marketing y CRM hoy", [
+        ("chats WhatsApp del mes", len(chats), "WhatsApp"), ("con intención de compra", sum(map(con_intencion, chats)), "WhatsApp"),
+        ("por responder en WhatsApp", n_wa, "WhatsApp"), ("consultas del mes, todos los canales", len(de_mes(ops, "fecha_primer_contacto")), "WhatsApp"),
+        ("seguidores", f"{seguidores:,.0f}" if seguidores else "—", "Redes"), ("alcance 30 días", cifra.get("IG + FB, alcance (30 d)") or "—", "Redes")])
+    return "".join(f"<section data-modo='{m}' class='card'{'' if m == 'comercial' else ' hidden'}>{c}</section>"
+                   for m, c in (("comercial", comercial), ("contable", contable), ("marketing", crm)))
+
+
+def historial_redes(filas, programadas):
+    """Última publicación y mejores por alcance de cada red, con lo copiado desde Zernio."""
+    imagenes = [(str(r.get("texto", ""))[:40], r.get("imagen", "")) for r in programadas if str(r.get("texto", "")).strip()]
+
+    def arte(r):
+        t = str(r.get("texto", ""))[:40]
+        img = next((i for k, i in imagenes if t and k == t), "")
+        return img if re.fullmatch(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+", img or "") else ""
+
+    def titulo(r):
+        t = str(r.get("texto", "")).split(".")[0].strip()
+        return (t[:70] + "…" if len(t) > 70 else t) or f"{r.get('tipo', 'Publicación')} sin texto"
+
+    def ver(r):
+        u = str(r.get("enlace", ""))
+        return (f"<a href='{e(u)}' rel='noreferrer'>Ver</a>"
+                if u.startswith(("https://www.instagram.com/", "https://www.facebook.com/", "https://www.tiktok.com/")) else "")
+
+    ultimas, mejores = [], []
+    for red in ("Instagram", "Facebook", "TikTok"):
+        todas = [r for r in filas if str(r.get("red", "")).lower() == red.lower()]
+        # Las historias duran un día y no llevan texto: se resumen aparte para que no tapen las publicaciones.
+        historias = [r for r in todas if str(r.get("tipo", "")).lower() == "historia"]
+        de_red = [r for r in todas if r not in historias]
+        nota = (f"<p class='g'>Historias: {len(historias)}, la mejor llegó a {max(numero(str(r.get('alcance', ''))) for r in historias):.0f}.</p>"
+                if historias else "")
+        if not de_red:
+            ultimas.append(f"<div class='ultimo'><p>{logos_de(red)} <b>{red}</b></p><p class='g'>Zernio todavía no entrega publicaciones de esta red.</p></div>")
+            continue
+        u = max(de_red, key=lambda r: (str(r.get("fecha", "")), str(r.get("hora", ""))))
+        img = f"<img class='arte' src='{arte(u)}' alt=''>" if arte(u) else ""
+        cifras = "".join(f"<div class='dato'><b>{e(u.get(c, '0'))}</b><small>{t}</small></div>"
+                         for c, t in (("alcance", "alcance"), ("vistas", "vistas"), ("me_gusta", "me gusta")))
+        ultimas.append(f"<div class='ultimo'><p>{logos_de(red)} <b>{red}</b> · <small>{e(u.get('fecha', ''))} {e(u.get('hora', ''))}</small></p>"
+                       f"{img}<p>{e(titulo(u))} {ver(u)}</p><div class='datos kpis'>{cifras}</div></div>")
+        top = sorted(de_red, key=lambda r: (-numero(str(r.get("alcance", ""))), -numero(str(r.get("me_gusta", "")))))[:5]
+        mejores.append(f"<h3>{logos_de(red)} {red}</h3><ol class='top'>" + "".join(
+            f"<li><div><b>{e(titulo(r))}</b><small>{e(r.get('fecha', ''))} · {e(r.get('tipo', ''))} · {e(r.get('me_gusta', '0'))} me gusta</small></div>"
+            f"<span><b>{e(r.get('alcance', '0'))}</b><small>alcance</small></span>{ver(r)}</li>" for r in top) + "</ol>" + nota)
+    if not filas:
+        return "", ""
+    corte = max(str(r.get("corte", "")) for r in filas)
+    desde = min(str(r.get("fecha", "")) for r in filas)
+    return (bloque("Última publicación", "<div class='ultimos'>" + "".join(ultimas) + "</div>"),
+            bloque("Mejores publicaciones", "".join(mejores)
+                   + f"<p class='g'>Por alcance. Zernio entrega desde el {e(desde)}; copiado el {e(corte)}.</p>"))
+
+
 def pintar(d, ahora):
     seg = sorted((r for r in d["Seguimientos"] if r.get("estado", "").lower() == "pendiente"),
                  key=lambda r: r.get("prioridad", ""))
@@ -491,6 +729,7 @@ def pintar(d, ahora):
         ("alcance", cifra.get("IG + FB, alcance (30 d)")), ("publicaciones", cifra.get("IG + FB, publicaciones (30 d)")),
         ("interacción", cifra.get("IG + FB, interacción (30 d)"))) if v)
     DETALLES.clear()
+    ultimas_redes, mejores_redes = historial_redes(d["Publicaciones"], d["Programadas"])
     contacto = {str(r.get("nombre", "")).lower(): r for r in d["Contactos"]}
 
     def det_seg(r):
@@ -544,22 +783,26 @@ def pintar(d, ahora):
         f"<li {toca(i)}>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('motivo', ''))}</small></li>" for r, i in zip(seg[:3], ids_seg))
         + "</ul><p><a href='#' data-ir='Ventas'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
     panel = ("<div class='panel'>"
-             + bloque(titulo_correo, correos)
-             + bloque("Publicaciones de hoy", publicaciones_de_hoy(d["Programadas"], ahora))
-             + bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"]))
-             + bloque(f"Seguimientos pendientes ({len(seg)})", proximos)
-             + bloque("Meta del mes", "<div class='anillos'>"
-                      + aro(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>")
+             + de_modo(bloque(titulo_correo, correos), "comercial marketing")
+             + de_modo(ultimas_redes, "marketing")
+             + de_modo(bloque("Publicaciones de hoy", publicaciones_de_hoy(d["Programadas"], ahora)), "marketing")
+             + de_modo(bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"])), "marketing")
+             + de_modo(bloque(f"Seguimientos pendientes ({len(seg)})", proximos), "comercial")
+             + de_modo(bloque("Meta del mes", "<div class='anillos'>"
+                              + aro(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>"), "comercial")
              + "</div>")
 
     vistas = {
-        "Hoy": [acciones(), panel,
+        "Hoy": [f"<div data-modo='comercial marketing'>{acciones()}</div>",
+                hoy_por_vista(d, ops, mes, meta_mes, len(seg), len(antiguos), len(wa_seg)),
+                "<section class='card' id='vivo' hidden></section>", panel,
                 f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}'></section>"],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
                    + barra("del 24/12 al 23/01, primera meta", desde_inicio, PRIMERA_META)
                    + "<p class='g'>Contratado no es cobrado.</p>"),
+            detalle_ventas(d["Facturas"], ops, d["Ordenes"], d["Movimientos"], ahora),
             (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas()}</div>") if anillos_metas() else ""),
             bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
                 ["Quién", "Qué falta", "Desde", "Abrir"],
@@ -576,10 +819,13 @@ def pintar(d, ahora):
         ],
         "Redes": [
             redes_tarjetas(d["Redes"]),
+            ultimas_redes,
+            mejores_redes,
             mejor_publicacion(d["Destacado"]),
             bloque(f"Publicaciones programadas ({len(d['Programadas'])})", publicaciones(d["Programadas"])),
         ],
         "WhatsApp": [
+            kpis_whatsapp(ops, d["Facturas"], len(wa_seg), len(con_tel), mes),
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque(f"Por responder ({len(wa_seg)})", tabla(["Quién", "Qué falta", "Desde", "Abrir"],
                    [[persona(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in wa_seg], ids=[det_seg(r) for r in wa_seg])),
@@ -597,6 +843,8 @@ def pintar(d, ahora):
             "</div>",
         ],
         "Caja": ["<h2 class='titulo'>Contabilidad</h2><div id='conta' class='conta'></div>", facturas_emitidas(d["Facturas"])],
+        "Compras": ["<h2 class='titulo'>Compras</h2><div id='compras' class='conta'>Cargando…</div>"],
+        "Inventario": ["<h2 class='titulo'>Inventario</h2><div id='inventario' class='conta'>Cargando…</div>"],
         "Mejoras": [
             bloque("Avance", "<div class='anillos'>" + anillo(len(d["Mejoras"]) - len(abiertas), len(d["Mejoras"]), "Hechas", f"{len(d['Mejoras']) - len(abiertas)} de {len(d['Mejoras'])} mejoras") + "</div>"
                    + barras([(logos_de(a) + " " + e(a), n) for a, n in Counter(r.get("area", "") for r in abiertas).most_common()])),
@@ -649,6 +897,7 @@ def pintar(d, ahora):
         Path(__file__).with_name("cotizar.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("conta.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("estado.html").read_text(encoding="utf-8"),
+        Path(__file__).with_name("vivo.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("vistas.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
     ]
