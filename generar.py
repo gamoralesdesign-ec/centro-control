@@ -6,6 +6,7 @@ El repositorio y sus registros son públicos: nunca imprimir datos de la hoja.
 Prueba local: python3 generar.py --xlsx "ruta.xlsx"  (con CLAVE_PANEL en el entorno).
 """
 import base64, datetime as dt, hashlib, hmac, html, json, os, re, subprocess, sys, time
+from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
@@ -42,7 +43,124 @@ CSS = (
     "main tr{border-bottom:1px solid var(--linea);padding:10px 0}main tr:last-child{border:0}main td{border:0;padding:2px 0}main td:first-child{font-weight:700}"
     "td+td::before{content:attr(data-l)' · ';color:#6B6458;font-size:12px}td a{margin:6px 0 0}td:has(a)::before{content:none}}"
 )
+CSS += (
+    ".ic{width:20px;height:20px}.logo{width:22px;height:22px;border-radius:6px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.08);margin-right:4px}"
+    "nav button{display:flex;flex-direction:column;align-items:center;gap:3px}"
+    ".vista{animation:entra .35s ease both}@keyframes entra{from{opacity:0;transform:translateY(8px)}}"
+    ".card{box-shadow:0 1px 2px rgba(35,55,81,.06),0 8px 24px rgba(35,55,81,.06)}"
+    ".barras .fila{display:grid;grid-template-columns:minmax(96px,34%) 1fr 34px;gap:10px;align-items:center;padding:6px 0}.barras b{text-align:right;color:var(--tinta)}"
+    ".riel{height:12px;background:#EDE7DA;border-radius:4px;overflow:hidden}.riel i{display:block;height:100%;background:var(--bronce);border-radius:0 4px 4px 0;animation:crece .8s ease both}@keyframes crece{from{width:0}}"
+    ".anillos{display:flex;gap:16px;justify-content:space-around;flex-wrap:wrap}.anillo{text-align:center;width:140px}.anillo svg{width:120px;height:120px}.anillo p{margin:4px 0}"
+    ".anillo circle{fill:none;stroke-width:4}.anillo .pista{stroke:#EDE7DA}.anillo .avance{stroke:var(--bronce);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;animation:gira 1s ease both}"
+    "@keyframes gira{from{stroke-dasharray:0 100}}.anillo text{text-anchor:middle;font-size:8px;fill:var(--tinta);font-family:Didot,Georgia,serif}"
+    ".quien{display:inline-flex;align-items:center;gap:10px}.avatar{flex:none;width:34px;height:34px;border-radius:50%;background:var(--tinta);color:var(--marfil);display:grid;place-items:center;font-size:12px}"
+    ".chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;border:1px solid var(--bronce);white-space:nowrap}.chip.p1{background:var(--tinta);color:var(--marfil);border-color:var(--tinta)}.chip.p2{background:#EDE3D3}"
+    ".redes .red{text-align:left}.redes .red .logo{width:36px;height:36px;border-radius:9px;display:block;margin-bottom:8px}"
+    ".datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.dato{background:var(--marfil);border-radius:10px;padding:10px}.dato b{display:block;font-size:24px;color:var(--tinta);font-family:Didot,Georgia,serif;font-weight:400}.dato small{display:block}"
+    ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
+    ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
+    ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
+    "@media(max-width:640px){.posts{grid-template-columns:1fr}nav button{font-size:11px}}"
+    "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"
+)
 MONO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHAAAABwCAYAAADG4PRLAAAAAXNSR0IArs4c6QAAAHhlWElmTU0AKgAAAAgABAEaAAUAAAABAAAAPgEbAAUAAAABAAAARgEoAAMAAAABAAIAAIdpAAQAAAABAAAATgAAAAAAAABgAAAAAQAAAGAAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAHCgAwAEAAAAAQAAAHAAAAAAAlCJQQAAAAlwSFlzAAAOxAAADsQBlSsOGwAABkxJREFUeAHtnV1oHFUYhr/930UvRBttm1QS4l8VI2oo9YcWFEVvtPQm0OKFooKg0Et7oVciiF4UsdQLBbWgtb0QRQkGRKqoaWm0PyrG0CptI1uTrNvUmu7u7K7nWzpQN8zs7JzdOedb3wPLJLNzZt95n/nOzJlzzpzY8LpNdUIS60BcrHIIbzgAgMJPBAAEQOEOCJePCARA4Q4Il48IBEDhDgiXjwgEQOEOCJePCARA4Q4Il48IBEDhDgiXjwgEQOEOCJePCARA4Q4Il48IBEDhDgiXjwgEQOEOCJePCBQOMGmD/lqtRqVyxQYpgTXEYjHKZtKBt+/WhsYBVqs1GlxzDW3dfB/VajL6GMfjMSqePU9v7xmnctkhhmkqGQfoODXqX3kVPfnYI8qDWgAflFlVh5yKo7Y1Y1wiEadTs3P07r4JKhPrMJeMA0wm43TyjznasetDqtVbR6DjOHTbzcO0Yf2t5DhVT+c4KjoRGGovVFVF/KWJAV4olS9dZexv4wDZjNMK4Ku79gUKqH+WSvT0lofp/ntv9wSYSado4qspevO9zyidSYU2l0+QG4cH6MVtW0Pvo9sZjQPkA4zH45TLZQIfayrlL5uvUfOFs3Tg8DTlsuFvNOqqRJg5cZqeGHuQBgdWklP1jvjA4ju8ob8THf6xKHfHJ0VageaPTjp3fokmv/+Frh/qtxIg6oEt6PK1dP/kMc/iukX2rn8NgC0sTiUTdOTn4zR7ZoH4em1bsk+RZQ5xUTxfWKRDR36lVFKvOO7GoQFgAFe5dsPFKN/U2JYAMACRVCpBU0dn6Mx8sXHHHCBLZJsAYACrE6oYzf9ZoMM/HSeGaVMCwIA0HPXMdv/kUfVcxszjOy+ZAOjlTNP6tIq8gz9MU6F4juIxe2yzR0mTYbb9m0gk6JR65Pfj9O9WFaMA2MaZUlYtIF8fOEaJTNaKtkCWbl/Fpg1Do940k07S+JeHqKIecv+tHrFVFFCTbYEA2OYZwJX6uYUivbN3ogEOLfJtGmjD5o2Wk2zwlpNua8Y1sNsOd3n/uAb6GMztf3XVT4fvQLmN0caECPSgwq3xzz3+KO1+43m6a3Qt8R2ojQkAPahw/5yRtUO04e47aFXflarH3H/7xXhki3w1APpYztUFqlWWdWryyRL5VwAYueWd/UEA7Kyfke8NACO3vLM/2LPVCG495w65zZ1yg9rH+WxsgW/W35MAeaDMxvUjtGfn9tAt6AzvusHVF7vwN9tmz/89CZAHyVy94goaWLVCRVFIs1W9nQeucEXe5tSTAHlMxJLqgs+9ycI+P2Fsl1+Wo7RqgbA52a0upHOZdJo+/eIgvbTjfcqG7FrPTUWvvfAUPbBxNKSKaLL1JECOwJIaPbTw12LosRH86KxcURX5sCEcDb/ebdDlhlZu+uFPmMT5+ESwPYU7OtuP6n+kDwCFwwZAH4CN4rdRlNpblgKgB0C+/hWKi5TPzzeqJKY7L3nI7N2bGK8DDrqeRyK9/PoH9MrOvY1XoPCwbRtTT1YjOmX00oVy40kOR5+td6QA6EPbZnCubFwDXSeELgFQKDhXNgC6TghdAqBQcK5sAHSdELoEQKHgXNkA6DohdAmAQsG5sgHQdULoEgCFgnNlA6DrhNAlAAoF58oGQNcJoUsAFArOlQ2ArhNClwAoFJwrGwBdJ4QurWiRb0y9U1JT7wTo/MXTDnC391aJ3zDB2xL5D07hwS/8KmVb+7y0Ok7jAHnqnTX9fbT5oXvamvijoiYA8Uo8tn3kpiHa/uwYJdU7r/1SUsE7cTJPH3/+nZXvxPbTzt8ZB8hT71y7uo+2PTOm5AR5E4QK04tT73i/w7pOoyM30Oidt6h9+kcgUZq+nZyij8a/AUA+I9pNPPXObH6B3tr9iZHJr5LqJT4zv82GHkPR7vF2evvY8LpNrU7RTv/msv2Znn6Oe2DjGrgMS/AVbGDOohfIBVdufktUI8wz0FIAgFr2mc8MgOYZaCkAQC37zGcGQPMMtBQAoJZ95jMDoHkGWgoAUMs+85kB0DwDLQUAqGWf+cwAaJ6BlgIA1LLPfGYANM9ASwEAatlnPjMAmmegpQAAtewznxkAzTPQUgCAWvaZzwyA5hloKQBALfvMZwZA8wy0FACgln3mMwOgeQZaCv4FXLB2jLU6JGQAAAAASUVORK5CYII='
+
+
+# ---------- logos, íconos y gráficos ----------
+def svg(cuerpo, caja="0 0 24 24", clase="ic", extra='fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'):
+    return f'<svg class="{clase}" viewBox="{caja}" {extra} aria-hidden="true">{cuerpo}</svg>'
+
+
+def marca(fondo, cuerpo):
+    return svg(f'<rect width="24" height="24" rx="6" fill="{fondo}"/>{cuerpo}', clase="logo", extra="")
+
+
+LOGOS = {
+    "instagram": marca("#D6249F", '<rect x="5" y="5" width="14" height="14" rx="4.2" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.3" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.2" cy="7.8" r="1.1" fill="#fff"/>'),
+    "facebook": marca("#1877F2", '<path fill="#fff" d="M13.4 24v-8.3h2.7l.5-3.4h-3.2v-2c0-1 .5-1.9 2-1.9h1.400V5.500s-1.3-.2-2.500-.2c-2.500 0-4 1.500-4 4.200v2.800H7.600v3.400h2.700V24z"/>'),
+    "tiktok": marca("#000", '<path fill="#25F4EE" d="M12.6 4.6h2.500c.2 1.900 1.500 3.300 3.300 3.500v2.500c-1.2 0-2.3-.4-3.300-1v4.900a4.700 4.700 0 1 1-4.700-4.700h.500v2.500a2.200 2.200 0 1 0 1.700 2.200z"/><path fill="#fff" d="M13.2 5.2h2.400c.2 1.800 1.5 3.100 3.100 3.300v2.3c-1.200 0-2.300-.4-3.200-1v4.900a4.600 4.600 0 1 1-4.600-4.600h.5v2.4a2.200 2.200 0 1 0 1.800 2.2z"/>'),
+    "google": marca("#fff", '<path fill="#4285F4" d="M20 12.200c0-.6-.1-1.100-.2-1.700H12v3.200h4.500a3.800 3.800 0 0 1-1.700 2.500v2.1h2.700c1.600-1.500 2.500-3.600 2.500-6.100z"/><path fill="#34A853" d="M12 20.3c2.300 0 4.200-.8 5.500-2l-2.700-2.100c-.8.500-1.700.8-2.800.8-2.200 0-4-1.500-4.700-3.400H4.500v2.200A8.3 8.3 0 0 0 12 20.3z"/><path fill="#FBBC05" d="M7.300 13.600a5 5 0 0 1 0-3.200V8.200H4.500a8.300 8.3 0 0 0 0 7.600z"/><path fill="#EA4335" d="M12 7c1.200 0 2.3.4 3.200 1.300l2.400-2.4A8.3 8.300 0 0 0 4.500 8.2l2.8 2.2C8 8.500 9.8 7 12 7z"/>'),
+    "whatsapp": marca("#25D366", '<path fill="none" stroke="#fff" stroke-width="1.6" d="M5 19l1.1-3.400A7.400 7.400 0 1 1 8.700 18z"/><path fill="#fff" d="M9.300 8.200c.3-.2.8-.2 1 .2l.8 1.700-.6.9c.6 1.200 1.5 2.1 2.800 2.700l.8-.8 1.8.9c.1.7-.3 1.6-1.200 1.800-2.400.5-6.100-3-6.200-5.500 0-.8.3-1.500.8-1.900z"/>'),
+    "correo": marca("#233751", '<path fill="none" stroke="#F3EFE7" stroke-width="1.6" d="M5 7h14v10H5zM5 7.500l7 5.500 7-5.500"/>'),
+}
+ICONOS = {
+    "Hoy": '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+    "Ventas": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    "Redes": '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.300 11l7.4-4M8.3 13l7.4 4"/>',
+    "WhatsApp": '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.700z"/>',
+    "Correo": '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
+    "Mejoras": '<path d="M9 6h11M9 12h11M9 18h11M3.500 6l1 1 2-2M3.500 12l1 1 2-2M3.500 18l1 1 2-2"/>',
+}
+
+
+def logos_de(texto):
+    t = (texto or "").lower()
+    return "".join(LOGOS[n] for n in ("instagram", "facebook", "tiktok", "google", "whatsapp", "correo") if n in t)
+
+
+def barras(filas, vacio="Nada por ahora."):
+    """filas: (etiqueta_html, valor). Una sola tinta: la longitud es la cantidad."""
+    if not filas:
+        return f"<p class='g'>{e(vacio)}</p>"
+    tope = max(v for _, v in filas) or 1
+    return "<div class='barras'>" + "".join(
+        f"<div class='fila'><span>{t}</span><span class='riel'><i style='width:{v * 100 / tope:.1f}%'></i></span><b>{v:g}</b></div>"
+        for t, v in filas) + "</div>"
+
+
+def anillo(valor, meta, titulo, detalle):
+    pct = min(100, valor * 100 / meta) if meta else 0
+    return (f"<div class='anillo'><svg viewBox='0 0 42 42' role='img' aria-label='{e(titulo)}: {pct:.0f}%'>"
+            "<circle cx='21' cy='21' r='15.9155' class='pista'/>"
+            + (f"<circle cx='21' cy='21' r='15.9155' class='avance' stroke-dasharray='{pct:.1f} 100'/>" if pct >= 1 else "") +
+            f"<text x='21' y='23.5'>{pct:.0f}%</text></svg><p><b>{e(titulo)}</b><br><small>{e(detalle)}</small></p></div>")
+
+
+def persona(nombre):
+    ini = "".join(x[0] for x in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]+", nombre or "")[:2]).upper() or "·"
+    return f"<span class='quien'><span class='avatar'>{e(ini)}</span>{e(nombre)}</span>"
+
+
+def fecha_orden(r):
+    meses = ["dic", "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov"]
+    m = re.match(r"\s*(\d+)\D+?([a-z]{3})", str(r.get("fecha", "")).lower())
+    return (meses.index(m[2]), int(m[1])) if m and m[2] in meses else (99, 0)
+
+
+def publicaciones(filas):
+    if not filas:
+        return "<p class='g'>No hay publicaciones programadas.</p>"
+    tarjetas = []
+    for r in sorted(filas, key=fecha_orden):
+        img = r.get("imagen", "")
+        img = (f"<img class='arte' src='{img}' alt='{e(r.get('tema', ''))}'>"
+               if re.fullmatch(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+", img) else "<div class='arte vacio'>Sin imagen</div>")
+        texto = "<br>".join(e(x.strip()) for x in r.get("texto", "").split("¶") if x.strip())
+        tarjetas.append(
+            f"<article class='post'><header class='cab'><img src='{MONO}' alt='' width='32' height='32'><div><b>Fundiseños</b>"
+            f"<small>{e(r.get('fecha', ''))} · {e(r.get('hora', ''))}</small></div><span>{logos_de(r.get('redes', ''))}</span></header>"
+            f"{img}<div class='pie'><b>{e(r.get('tema', ''))}</b>"
+            + (f"<details><summary>Ver texto</summary><p>{texto}</p></details>" if texto else "") + "</div></article>")
+    return "<div class='posts'>" + "".join(tarjetas) + "</div>"
+
+
+def bloque(titulo, cuerpo):
+    return f"<section class='card'><h2>{e(titulo)}</h2>{cuerpo}</section>"
+
+
+def redes_tarjetas(filas):
+    seguidores, otras = [], []
+    for r in filas:
+        nombre, _, que = str(r.get("indicador", "")).partition(",")
+        if que.strip().lower() == "seguidores":
+            seguidores.append((nombre.strip(), r.get("valor", "")))
+        else:
+            otras.append((que.strip() or nombre, nombre, r.get("valor", "")))
+    cuentas = "".join(f"<div class='card red'>{logos_de(n)}<b>{e(v)}</b><small>{e(n)} · seguidores</small></div>" for n, v in seguidores)
+    resto = "".join(f"<div class='dato'><b>{e(v)}</b><small>{e(q)}</small></div>" for q, _, v in otras)
+    return (f"<div class='kpi redes'>{cuentas}</div>"
+            + (bloque("Instagram y Facebook, últimos 30 días", f"<div class='datos'>{resto}</div>"
+                      "<p class='g'>Cifras anotadas a mano; todavía no se actualizan solas.</p>") if resto else ""))
 
 
 def a_dicts(filas):
@@ -155,9 +273,6 @@ def pintar(d, ahora):
                 ("Oportunidades", len(ops), f"{len(cotizadas)} cotizadas"), ("Contratado", f"USD {del_mes:,.0f}", "este mes")]
     k = "".join(f"<div class='card'><small>{e(a)}</small><b>{e(b)}</b><small>{e(c)}</small></div>" for a, b, c in tarjetas)
 
-    def bloque(titulo, cuerpo):
-        return f"<section class='card'><h2>{e(titulo)}</h2>{cuerpo}</section>"
-
     abiertas = sorted((r for r in d["Mejoras"] if r.get("estado", "").lower() not in ("hecho", "hecha")),
                       key=lambda r: (r.get("prioridad", "") or "9", r.get("area", "")))
 
@@ -176,10 +291,13 @@ def pintar(d, ahora):
     vistas = {
         "Hoy": [
             f"<div class='kpi'>{k}</div>",
+            bloque("Meta del mes", "<div class='anillos'>" + anillo(del_mes, META_MENSUAL, "Este mes", f"USD {del_mes:,.0f} de {META_MENSUAL:,.0f}")
+                   + anillo(desde_inicio, PRIMERA_META, "Primera meta", f"USD {desde_inicio:,.0f} de {PRIMERA_META:,.0f}") + "</div>"),
+            bloque("Pendientes por canal", barras([(logos_de(c) + " " + e(c), n) for c, n in sorted(Counter(r.get("canal", "Otro") for r in seg).items(), key=lambda x: -x[1])])),
             bloque("Asistente Gemini", ASISTENTE),
             bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
                 ["Quién", "Qué falta", "Desde", "Abrir"],
-                [[e(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in seg])),
+                [[persona(r.get("nombre", "")), e(r.get("motivo", "")), logos_de(r.get("canal", "")) + " " + e(r.get("fecha", "")), enlace_seg(r)] for r in seg])),
             bloque("Tareas", tabla(["#", "Tarea", "Dónde", "Por qué"],
                    [[e(r.get(c, "")) for c in ("orden", "tarea", "donde", "motivo")] for r in d["Tareas"]])),
         ],
@@ -187,26 +305,22 @@ def pintar(d, ahora):
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, META_MENSUAL)
                    + barra("del 24/12 al 23/01, primera meta", desde_inicio, PRIMERA_META)
                    + "<p class='g'>Contratado no es cobrado.</p>"),
-            bloque("Embudo", tabla(["Paso", "Casos"], [["Consultas", len(ops)],
-                   ["Cotizados", len(cotizadas)], ["Ganados", len(ganadas)]])),
-            bloque("Origen de las consultas", tabla(["Canal", "Casos"],
-                   [[e(a), b] for a, b in sorted(origen.items(), key=lambda x: -x[1])], "Todavía no hay consultas anotadas.")),
+            bloque("Embudo", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])),
+            bloque("Origen de las consultas", barras([(logos_de(a) + " " + e(a), b) for a, b in sorted(origen.items(), key=lambda x: -x[1])], "Todavía no hay consultas anotadas.")),
             bloque(f"Clientes anteriores por contactar ({len(antiguos)})", tabla(
                 ["Nombre", "Último trabajo", "Próxima acción", "Abrir"],
-                [[e(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), e(r.get("proxima_accion", "")),
+                [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), e(r.get("proxima_accion", "")),
                   whatsapp(r.get("telefono", ""))] for r in antiguos])),
         ],
         "Redes": [
-            bloque("Cifras anotadas en la hoja", tabla(["Indicador", "Valor"],
-                   [[e(r.get("indicador", "")), e(r.get("valor", ""))] for r in d["Redes"]])),
-            bloque("Publicaciones programadas", tabla(["Fecha", "Hora", "Redes", "Tema"],
-                   [[e(r.get(c, "")) for c in ("fecha", "hora", "redes", "tema")] for r in d["Programadas"]])),
+            redes_tarjetas(d["Redes"]),
+            bloque(f"Publicaciones programadas ({len(d['Programadas'])})", publicaciones(d["Programadas"])),
         ],
         "WhatsApp": [
             bloque(f"Por responder ({len(wa_seg)})", tabla(["Quién", "Qué falta", "Desde", "Abrir"],
-                   [[e(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in wa_seg])),
+                   [[persona(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in wa_seg])),
             bloque(f"Clientes para escribir ({len(con_tel)})", tabla(["Nombre", "Último trabajo", "Abrir"],
-                   [[e(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), mensaje(r.get("telefono", ""), r.get("nombre", ""))] for r in con_tel])
+                   [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), mensaje(r.get("telefono", ""), r.get("nombre", ""))] for r in con_tel])
                    + "<p class='g'>El mensaje se abre escrito; tú lo revisas y lo envías. Uno a uno.</p>"),
         ],
         "Correo": [
@@ -216,14 +330,16 @@ def pintar(d, ahora):
                    + '<p><a href="https://mail.google.com/mail/?authuser=fundisenos@gmail.com" rel="noreferrer">Abrir Gmail</a></p>'),
         ],
         "Mejoras": [
+            bloque("Avance", "<div class='anillos'>" + anillo(len(d["Mejoras"]) - len(abiertas), len(d["Mejoras"]), "Hechas", f"{len(d['Mejoras']) - len(abiertas)} de {len(d['Mejoras'])} mejoras") + "</div>"
+                   + barras([(logos_de(a) + " " + e(a), n) for a, n in Counter(r.get("area", "") for r in abiertas).most_common()])),
             bloque(f"Por hacer ({len(abiertas)})", tabla(["Prioridad", "Área", "Qué hacer", "Estado"],
-                   [[e(r.get(c, "")) for c in ("prioridad", "area", "mejora", "estado")] for r in abiertas],
+                   [[f"<span class='chip p{e(r.get('prioridad', ''))[:1]}'>Prioridad {e(r.get('prioridad', ''))}</span>"] + [e(r.get(c, "")) for c in ("area", "mejora", "estado")] for r in abiertas],
                    "Sin pendientes anotados.")),
         ],
     }
-    nav = "".join(f"<button class='tab' data-v='{n}'>{n}</button>" for n in vistas)
+    nav = "".join(f"<button class='tab' data-v='{n}'>{svg(ICONOS[n])}<span>{n}</span></button>" for n in vistas)
     secciones = "".join(f"<div class='vista' id='v-{n}'{'' if n == 'Hoy' else ' hidden'}>{''.join(c)}</div>" for n, c in vistas.items())
-    sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo")} for r in filas] for p, filas in d.items()}
+    sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen")} for r in filas] for p, filas in d.items()}
     datos = json.dumps(sin_contacto, ensure_ascii=False).replace("<", "\\u003c")
     partes = [
         f"<header><img src='{MONO}' alt='' width='44' height='44'><div><h1>Fundiseños</h1>"
