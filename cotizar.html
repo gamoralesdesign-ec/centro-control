@@ -1,4 +1,5 @@
 <style>
+.coti .pasos,.previa .pasos{font-size:12px;font-weight:700;color:#A4825E;margin:0 0 6px}.coti h3{margin:6px 0 0;font-size:16px}
 .coti .fichas label{display:block;margin:0;position:relative;opacity:1}.coti .fichas input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 .accion a[data-cotizar]{margin-top:8px;background:#A4825E;color:#fff}
 .coti label{display:block;font-size:12px;opacity:.75;margin:10px 0 2px}
@@ -42,12 +43,12 @@ der(800,'COTIZACIÓN',13,'B','#F3EFE7');der(783,c.folio,11,'H','#F3EFE7');der(76
 function cabe(h){if(y-h<80)nueva()}
 function bloque(titulo,texto){if(!texto)return;var ls=partir(texto,10.5,499);cabe(30);y-=8;txt(48,y,titulo,10,'B','#A4825E');y-=15;ls.forEach(function(l){cabe(14);txt(48,y,l,10.5);y-=14})}
 nueva();
-txt(48,y,'Para',10,'B','#A4825E');y-=17;txt(48,y,c.cliente,15,'T','#233751');y-=26;
+txt(48,y,'Para',10,'B','#A4825E');y-=17;txt(48,y,c.cliente,15,'T','#233751');y-=16;[c.ident?'Cédula/RUC: '+c.ident:'',c.dir].forEach(function(l){if(l){txt(48,y,l,10);y-=14}});y-=10;
 caja(48,y-6,499,20,'#F3EFE7');txt(54,y,'Trabajo',10,'B');txt(330,y,'Cant.',10,'B');txt(385,y,'Precio unit.',10,'B');der(y,'Importe',10,'B');y-=24;
 c.items.forEach(function(i){var ls=partir(i.desc,10.5,265);cabe(ls.length*14+10);
 ls.forEach(function(l,n){txt(54,y-n*14,l,10.5)});txt(330,y,String(i.cant),10.5);txt(385,y,dinero(i.precio),10.5);der(y,dinero(Math.round(i.cant*i.precio*100)/100),10.5);
 y-=ls.length*14+4;caja(48,y+4,499,.6,'#E2DCCF');y-=8});
-cabe(70);y-=6;if(c.iva){txt(385,y,'Subtotal',10.5);der(y,dinero(c.sub),10.5);y-=16;txt(385,y,'IVA '+c.iva+' %',10.5);der(y,dinero(c.impuesto),10.5);y-=20}
+cabe(70);y-=6;txt(385,y,'Subtotal',10.5);der(y,dinero(c.sub),10.5);y-=16;txt(385,y,'IVA 0 %',10.5);der(y,dinero(0),10.5);y-=20;
 txt(385,y,'Total',14,'B','#233751');der(y,dinero(c.total),14,'B','#233751');y-=26;
 bloque('Plazo de entrega',c.plazo);bloque('Forma de pago',c.pago);bloque('Validez de la cotización',c.validez);bloque('Notas',c.notas);
 caja(48,64,499,1,'#A4825E');txt(48,48,'WhatsApp '+TALLER.wa+'  ·  '+TALLER.correo,9.5);txt(48,34,TALLER.zonas,9.5);
@@ -89,7 +90,11 @@ function campo(id,texto,attr){var i=el(attr.filas?'textarea':'input',attr);i.id=
 function formulario(c){var f=$('ficha');f.textContent='';f.appendChild(el('h2',{text:'Cotizar'}));
 var form=el('form',{'class':'coti',novalidate:''}),lista=el('div');
 function poner(g,v){g.forEach(function(n){form.appendChild(n)});g[1].value=v||''}
-poner(campo('q-cliente','Cliente',{maxlength:'80'}),c.cliente);
+form.appendChild(el('p',{'class':'pasos',text:'Consulta → 1. Cotizar → 2. Venta aprobada → 3. Factura'}));
+form.appendChild(el('h3',{text:'Datos para la factura'}));
+poner(campo('q-cliente','Nombre o razón social',{maxlength:'80'}),c.cliente);
+poner(campo('q-id','Cédula o RUC (obligatorio para facturar)',{inputmode:'numeric',autocomplete:'off',maxlength:'13'}),c.ident);
+poner(campo('q-dir','Dirección',{maxlength:'160'}),c.dir);
 poner(campo('q-correo','Correo',{inputmode:'email',autocomplete:'off',maxlength:'120'}),c.correo);
 poner(campo('q-tel','WhatsApp',{inputmode:'tel',maxlength:'20'}),c.tel);
 var canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Sitio web','Biolink Instagram','Radio','Referido','Otro'];
@@ -103,17 +108,18 @@ d.value=i.desc||'';q.value=i.cant||1;p.value=i.precio||'';
 lista.appendChild(el('div',{'class':'item'},[el('label',{text:'Trabajo'}),d,el('div',{'class':'par'},[el('div',{},[el('label',{text:'Cantidad'}),q]),el('div',{},[el('label',{text:'Precio unitario (USD)'}),p])])]))}
 (c.items.length?c.items:[{desc:c.trabajo}]).forEach(item);
 var mas=el('button',{type:'button','class':'menor',text:'+ Otro trabajo'});mas.onclick=function(){item()};form.appendChild(mas);
-poner(campo('q-iva','IVA % (vacío si el precio ya lo incluye o no aplica)',{type:'number',inputmode:'decimal',min:'0',max:'30'}),c.iva||'');
+form.appendChild(el('p',{'class':'g',text:'IVA 0 % (regla de Fundiseños).'}));
 poner(campo('q-plazo','Plazo de entrega',{maxlength:'200'}),c.plazo);
 poner(campo('q-pago','Forma de pago',{maxlength:'200'}),c.pago);
 poner(campo('q-validez','Validez',{placeholder:'15 días',maxlength:'80'}),c.validez);
 poner(campo('q-notas','Notas',{filas:3,maxlength:'800'}),c.notas);
 var falta=el('p',{'class':'g',role:'alert'});form.appendChild(falta);form.appendChild(el('button',{type:'submit',text:'Revisar cotización'}));
 form.onsubmit=function(e){e.preventDefault();
-c.cliente=$('q-cliente').value.trim();c.correo=$('q-correo').value.trim();c.tel=$('q-tel').value.trim();var elegido=document.querySelector('[name=q-canal]:checked');c.canal=elegido?elegido.value:'Otro';c.iva=numero($('q-iva').value);
+c.cliente=$('q-cliente').value.trim();c.ident=$('q-id').value.trim();c.dir=$('q-dir').value.trim();c.correo=$('q-correo').value.trim();c.tel=$('q-tel').value.trim();var elegido=document.querySelector('[name=q-canal]:checked');c.canal=elegido?elegido.value:'Otro';c.iva=0;
 ['plazo','pago','validez','notas'].forEach(function(k){c[k]=$('q-'+k).value.trim()});
 c.items=[].map.call(lista.children,function(n){return{desc:n.querySelector('.q-desc').value.trim(),cant:numero(n.querySelector('.q-cant').value),precio:numero(n.querySelector('.q-precio').value)}}).filter(function(i){return i.desc||i.precio});
 if(!c.cliente){falta.textContent='Falta el nombre del cliente.';return}
+if(c.ident&&!/^(\d{10}|\d{13})$/.test(c.ident)){falta.textContent='La cédula tiene 10 dígitos y el RUC 13.';return}
 if(!c.items.length||c.items.some(function(i){return !i.desc||!i.cant||!i.precio})){falta.textContent='Cada trabajo necesita descripción, cantidad y precio.';return}
 localStorage.setItem('coti',JSON.stringify({plazo:c.plazo,pago:c.pago,validez:c.validez}));
 previa(calcular(c))};
@@ -121,9 +127,9 @@ f.appendChild(form);abrirHoja()}
 
 function previa(c){c.folio=c.folio||folio();c.fecha=hoy();c.anotada=false;
 var f=$('ficha');f.textContent='';var v=el('div',{'class':'previa'});
-v.appendChild(el('h2',{text:'Cotización '+c.folio}));v.appendChild(el('p',{text:c.cliente+' · '+c.fecha}));
+v.appendChild(el('p',{'class':'pasos',text:'1. Revisar y enviar → 2. Venta aprobada → 3. Factura'}));v.appendChild(el('h2',{text:'Cotización '+c.folio}));v.appendChild(el('p',{text:c.cliente+' · '+c.fecha}));
 var t=el('table');c.items.forEach(function(i){t.appendChild(el('tr',{},[el('td',{text:i.cant+' × '+i.desc}),el('td',{text:dinero(Math.round(i.cant*i.precio*100)/100)})]))});
-if(c.iva){t.appendChild(el('tr',{},[el('td',{text:'IVA '+c.iva+' %'}),el('td',{text:dinero(c.impuesto)})]))}v.appendChild(t);
+t.appendChild(el('tr',{},[el('td',{text:'IVA 0 %'}),el('td',{text:dinero(0)})]));v.appendChild(t);
 v.appendChild(el('p',{'class':'total',text:'Total '+dinero(c.total)}));
 [['Plazo',c.plazo],['Pago',c.pago],['Validez',c.validez],['Notas',c.notas]].forEach(function(x){if(x[1])v.appendChild(el('p',{text:x[0]+': '+x[1]}))});
 var estado=el('p',{'class':'estado',role:'status'}),bytes=pdf(c),archivo=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(archivo);
@@ -137,7 +143,13 @@ boton('Enviar PDF por WhatsApp','',function(){var file=window.File&&new File([ar
 if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:saludo(c)}).then(function(){estado.textContent='Compartida.';registrar(c).then(function(m){estado.textContent='Compartida.'+m})}).catch(function(){estado.textContent='No se compartió.'});return}
 bajar();var n=telefono(c.tel);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(saludo(c)),'_blank','noopener');
 estado.textContent='Descargué el PDF: adjúntalo en el chat y toca enviar.'});
+function datosFactura(){var falta=[];[['Cédula o RUC',c.ident],['Dirección',c.dir],['Correo',c.correo],['Teléfono',c.tel]].forEach(function(x){if(!x[1])falta.push(x[0])});
+return{falta:falta,texto:['DATOS PARA FACTURA (no es una factura)','Cliente: '+c.cliente,'Cédula/RUC: '+(c.ident||'—'),'Dirección: '+(c.dir||'—'),'Correo: '+(c.correo||'—'),'Teléfono: '+(c.tel||'—'),'']
+.concat(c.items.map(function(i){return i.cant+' × '+i.desc+' · '+dinero(i.precio)+' c/u'}),['Subtotal: '+dinero(c.sub),'IVA 0 %: '+dinero(0),'Total: '+dinero(c.total),'Referencia: '+c.folio]).join('\n')}}
 if(window.CONTA)boton('Cliente aprobó: crear orden','',function(){window.CONTA.orden({id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2),entrega:c.plazo})});
+boton('Generar datos para factura','menor',function(){var d=datosFactura();if(d.falta.length){estado.textContent='Para facturar falta: '+d.falta.join(', ')+'. Toca «Editar».';return}
+var caja=v.querySelector('textarea')||v.appendChild(el('textarea',{rows:'12',readonly:'','aria-label':'Datos para factura'}));caja.value=d.texto;caja.style.width='100%';caja.select();
+var copiar=navigator.clipboard?navigator.clipboard.writeText(d.texto):Promise.reject();copiar.then(function(){estado.textContent='Copiado. Pégalo en tu facturador del SRI; el panel todavía no emite la factura.'},function(){estado.textContent='Copia el texto y pégalo en tu facturador del SRI.'})});
 boton('Descargar PDF','menor',bajar);
 boton('Editar','menor',function(){formulario(c)});
 v.appendChild(estado);f.appendChild(v);abrirHoja();
