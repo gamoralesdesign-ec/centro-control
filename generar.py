@@ -352,40 +352,38 @@ def pintar(d, ahora):
     alcance = "".join(f"<div class='dato'><b>{e(v)}</b><small>{e(t)}</small></div>" for t, v in (
         ("alcance", cifra.get("IG + FB, alcance (30 d)")), ("publicaciones", cifra.get("IG + FB, publicaciones (30 d)")),
         ("interacción", cifra.get("IG + FB, interacción (30 d)"))) if v)
+    sin_leer = [r for r in d["Correo"] if r.get("estado", "").lower() == "sin leer"]
+    if d["Correo"]:
+        correos = ("<ul class='lista'>" + "".join(
+            f"<li><b>{e(r.get('de', ''))}</b><br><small>{e(r.get('asunto', ''))}</small></li>" for r in sin_leer[:4]) + "</ul>"
+            if sin_leer else "<p class='g'>No hay correos sin abrir.</p>") + "<p><a href='#' data-ir='Correo'>Ver el correo</a></p>"
+        titulo_correo = f"Correos por abrir ({len(sin_leer)})"
+    else:
+        correos = "<p class='g'>El correo todavía no está conectado.</p><p><a href='#' data-ir='Ajustes'>Conectarlo</a></p>"
+        titulo_correo = "Correos por abrir"
+    proximos = ("<ul class='lista'>" + "".join(
+        f"<li>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('motivo', ''))}</small></li>" for r in seg[:3])
+        + "</ul><p><a href='#' data-ir='Ventas'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
     panel = ("<div class='panel'>"
+             + bloque(titulo_correo, correos)
              + bloque("Consultas por red", consultas_por_red(d["Consultas"], ops))
-             + (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas}</div>") if anillos_metas else "")
-             + bloque("Contratado frente a la meta", "<div class='anillos'>"
-                      + anillo(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}")
-                      + anillo(desde_inicio, PRIMERA_META, "Primera meta", f"USD {desde_inicio:,.0f} de {PRIMERA_META:,.0f}") + "</div>")
-             + bloque("Embudo de ventas", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])
-                      + ("" if ops else "<p class='g'>Aún no hay consultas anotadas en Oportunidades.</p>"))
-             + bloque("Por atender", barras([("Seguimientos", len(seg)), ("Sin contactar", len(antiguos))])
-                      + "<h3>Seguimientos por canal</h3>"
-                      + barras([(logos_de(c) + " " + e(c), n) for c, n in canales.most_common()]))
-             + bloque("Redes", barras(seguidores) + "<p class='g'>Seguidores por red.</p>"
-                      + (f"<h3>Instagram y Facebook, 30 días</h3><div class='datos'>{alcance}</div>" if alcance else ""))
-             + mejor_publicacion(d["Destacado"])
-             + bloque("Mejoras prioritarias", barras([("Hechas", len(d["Mejoras"]) - len(abiertas)), ("Por hacer", len(abiertas))])
-                      + "<ul class='lista'>" + "".join(
-                          f"<li><span class='chip p{e(str(r.get('prioridad', '')))[:1]}'>{e(r.get('area', ''))}</span> {e(r.get('mejora', ''))}</li>"
-                          for r in abiertas[:4]) + "</ul><p><a href='#' data-ir='Mejoras'>Ver todas</a></p>")
+             + bloque(f"Seguimientos pendientes ({len(seg)})", proximos)
+             + bloque("Meta del mes", "<div class='anillos'>"
+                      + anillo(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>")
              + "</div>")
 
     vistas = {
-        "Hoy": [
-            f"<div class='kpi'>{k}</div>",
-            panel,
+        "Hoy": [panel],
+        "Ventas": [
+            bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
+                   + barra("del 24/12 al 23/01, primera meta", desde_inicio, PRIMERA_META)
+                   + "<p class='g'>Contratado no es cobrado.</p>"),
+            (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas}</div>") if anillos_metas else ""),
             bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
                 ["Quién", "Qué falta", "Desde", "Abrir"],
                 [[persona(r.get("nombre", "")), e(r.get("motivo", "")), logos_de(r.get("canal", "")) + " " + e(r.get("fecha", "")), enlace_seg(r)] for r in seg])),
             bloque("Tareas", tabla(["#", "Tarea", "Dónde", "Por qué"],
                    [[e(r.get(c, "")) for c in ("orden", "tarea", "donde", "motivo")] for r in d["Tareas"]])),
-        ],
-        "Ventas": [
-            bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
-                   + barra("del 24/12 al 23/01, primera meta", desde_inicio, PRIMERA_META)
-                   + "<p class='g'>Contratado no es cobrado.</p>"),
             bloque("Embudo", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])),
             bloque("Origen de las consultas", barras([(logos_de(a) + " " + e(a), b) for a, b in sorted(origen.items(), key=lambda x: -x[1])], "Todavía no hay consultas anotadas.")),
             bloque(f"Clientes anteriores por contactar ({len(antiguos)})", tabla(
@@ -395,6 +393,7 @@ def pintar(d, ahora):
         ],
         "Redes": [
             redes_tarjetas(d["Redes"]),
+            mejor_publicacion(d["Destacado"]),
             bloque(f"Publicaciones programadas ({len(d['Programadas'])})", publicaciones(d["Programadas"])),
         ],
         "WhatsApp": [
@@ -430,7 +429,7 @@ def pintar(d, ahora):
         bloque("Correo de Gmail", "<ul class='lista'>" + estado("correo", "fundisenos@gmail.com", con_correo,
                "El panel muestra los mensajes recientes." if con_correo else "Zernio ya lo tiene, pero el panel lee la hoja: falta tu permiso para el programa.") + "</ul>"
                + ("" if con_correo else "<ol><li>Abre el programa con la cuenta de Fundiseños.</li><li>Elige <b>instalar</b> y pulsa <b>Ejecutar</b>.</li>"
-                  "<li>Revisa los permisos (solo lectura del correo) y acéptalos.</li></ol>")
+                  "<li>Revisa los permisos (leer el correo, escribir en tus hojas y ejecutarse cada hora) y acéptalos.</li></ol>")
                + "<p><a href='https://script.google.com/home/projects/17IYqirz52u_2DQOSGayD093nhM1Rw6tAG7BFZTWAIirYjLa73Ad2bxd8/edit' rel='noreferrer'>Abrir el programa de correo</a></p>"),
         bloque("Redes sociales", "<ul class='lista'>"
                + estado("instagram", "Instagram", True, "@fundisenos_gye, en Zernio")
