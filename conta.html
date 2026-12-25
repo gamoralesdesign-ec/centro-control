@@ -37,13 +37,13 @@ cobros=suma('cobro',mes),gastos=suma('gasto',mes);
 var cifras=el('div',{'class':'cifras'});[['Vendido este mes',vendido],['Cobrado este mes',cobros],['Gastos este mes',gastos],['Caja del mes (cobros − gastos)',cobros-gastos],['Por cobrar',porCobrar]].forEach(function(x){
 cifras.appendChild(el('div',{'class':'cifra'},[el('small',{text:x[0]}),el('b',{text:dinero(x[1])})]))});raiz.appendChild(cifras);
 raiz.appendChild(el('div',{'class':'fila-b'},[boton('+ Orden',function(){formOrden({})}),boton('+ Gasto',formGasto),boton('Exportar para contador',exportar),boton('Actualizar',cargar)]));
-var docs=(datosC.cotizaciones||[]).filter(function(c){return c.fecha>='2026-12-25'});
+var docs=(datosC.cotizaciones||[]).filter(function(c){return c.fecha>='2026-01-01'});
 var lista=el('div',{'class':'orden'});lista.hidden=!verDocs;
-lista.appendChild(el('b',{text:'Cotizaciones desde el 25/12 ('+docs.length+')'}));var lc=el('ul');docs.slice().reverse().forEach(function(c){
+lista.appendChild(el('b',{text:'Cotizaciones 2026 ('+docs.length+')'}));var lc=el('ul');docs.slice().reverse().forEach(function(c){
 lc.appendChild(el('li',{},[el('span',{text:c.fecha+' · '+c.cliente+' · '+c.id}),el('span',{text:dinero(c.total_usd)})]))});
 lista.appendChild(docs.length?lc:el('p',{'class':'g',text:'Todavía no hay cotizaciones guardadas.'}));
-lista.appendChild(el('p',{},[el('b',{text:'Facturas (0)'})]));lista.appendChild(el('p',{'class':'g',text:'La emisión con el SRI todavía no está activa; las facturas que hagas fuera del panel no aparecen aquí.'}));
-raiz.appendChild(el('div',{'class':'fila-b'},[boton('Cotizaciones y facturas',function(){verDocs=!verDocs;lista.hidden=!verDocs})]));raiz.appendChild(lista);
+lista.appendChild(el('p',{'class':'g',text:'Las facturas emitidas están al final de esta pestaña. El panel todavía no emite en el SRI.'}));
+raiz.appendChild(el('div',{'class':'fila-b'},[boton('Cotizaciones',function(){verDocs=!verDocs;lista.hidden=!verDocs})]));raiz.appendChild(lista);
 raiz.appendChild(el('h2',{text:'Órdenes'}));
 if(!datosC.ordenes.length)raiz.appendChild(el('p',{'class':'g',text:'Todavía no hay órdenes. Se crean al aprobar una cotización.'}));
 datosC.ordenes.slice().reverse().forEach(function(o){var c=cobradoDe(o.id),total=Number(o.total_usd),saldo=total-c,barra=el('i');barra.style.width=Math.min(100,100*c/total)+'%';
