@@ -64,7 +64,7 @@ CSS += (
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
-    ".titulo{margin:4px 0 12px;color:var(--tinta)}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}summary{cursor:pointer;color:var(--tinta);font-weight:700;padding:10px 0}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
+    ".titulo{margin:4px 0 12px;color:var(--tinta)}[data-d]{cursor:pointer}[data-d]:focus-visible{outline:2px solid var(--bronce);outline-offset:2px}li[data-d],.dato[data-d]{position:relative;padding-right:18px}li[data-d]::after,.dato[data-d]::after{content:'›';position:absolute;right:6px;top:50%;margin-top:-12px;font-size:20px;color:var(--bronce)}tr[data-d]:hover{background:#f6f2ea}tr[hidden]{display:none!important}.buscar{width:100%;box-sizing:border-box;margin:0 0 12px}main{padding-bottom:96px}#hoja{position:fixed;inset:0;z-index:100000}#hoja[hidden]{display:none}.velo{position:absolute;inset:0;background:rgba(23,36,56,.55)}.ficha{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:#fffdf8;border-radius:16px 16px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}.ficha h2{margin:0 40px 10px 0;color:var(--tinta);overflow-wrap:anywhere}.cerrar{position:absolute;right:10px;top:10px;padding:6px 12px}.ficha dt{font-size:12px;opacity:.7}.ficha dd{margin:0 0 8px;overflow-wrap:anywhere}.cuerpo{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #e2dccf;padding-top:10px;line-height:1.5}.accion a{display:block;text-align:center;background:var(--tinta);color:var(--marfil);border-radius:8px;padding:13px;text-decoration:none;font-weight:700}@media(max-width:640px){#fab{transform:scale(.8);right:8px!important;bottom:8px!important}tr[hidden]{display:none!important}}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}summary{cursor:pointer;color:var(--tinta);font-weight:700;padding:10px 0}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
     "@media(max-width:640px){.posts{grid-template-columns:1fr}nav button{font-size:11px}}"
     "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"
 )
@@ -133,6 +133,26 @@ def fecha_orden(r):
     return (meses.index(m[2]), int(m[1])) if m and m[2] in meses else (99, 0)
 
 
+DETALLES = []
+
+
+def detalle(titulo, campos, accion="", cuerpo=""):
+    """Guarda la ficha que se abre al tocar y devuelve su identificador."""
+    n = f"d{len(DETALLES)}"
+    filas = "".join(f"<dt>{e(a)}</dt><dd>{e(b)}</dd>" for a, b in campos if str(b).strip())
+    DETALLES.append(f"<template id='{n}'><h2>{e(titulo)}</h2><dl>{filas}</dl>{cuerpo}"
+                    + (f"<p class='accion'>{accion}</p>" if accion else "") + "</template>")
+    return n
+
+
+def toca(n):
+    return f"data-d='{n}' tabindex='0' role='button'"
+
+
+def externo(url, texto):
+    return f'<a href="{e(url)}" rel="noreferrer">{e(texto)}</a>'
+
+
 def publicaciones(filas):
     if not filas:
         return "<p class='g'>No hay publicaciones programadas.</p>"
@@ -154,28 +174,30 @@ def bloque(titulo, cuerpo):
     return f"<section class='card'><h2>{e(titulo)}</h2>{cuerpo}</section>"
 
 
-def consultas_por_red(filas, ops):
+def consultas_por_red(filas, ops, redes, programadas):
     """Zernio se copia en la pestaña Consultas; WhatsApp directo sale de las oportunidades anotadas."""
     anotadas = lambda red: sum(red.lower() in str(o.get("canal_origen", "")).lower() for o in ops)
     por_red = {str(r.get("red", "")).lower(): r for r in filas}
-    tarjetas, detalle = "", ""
+    bandejas = {"Instagram": "https://www.instagram.com/direct/inbox/", "Facebook": "https://business.facebook.com/latest/inbox",
+                "TikTok": "https://www.tiktok.com/messages", "WhatsApp": "https://web.whatsapp.com/"}
+    corte = next((r.get("corte") for r in filas if r.get("corte")), "")
+    tarjetas = ""
     for red in ("Instagram", "Facebook", "TikTok", "WhatsApp"):
         r = por_red.get(red.lower(), {})
         directo = red == "WhatsApp"
         msj = anotadas(red) if directo else r.get("mensajes", "")
         msj = "—" if msj == "" else msj
-        com = r.get("comentarios", "")
-        tarjetas += f"<div class='dato'>{LOGOS[red.lower()]} <small>{red}</small><b>{e(msj)}</b></div>"
-        partes = (["cifra: consultas anotadas en la hoja"] if directo else
-                  [f"comentarios: {com if com != '' else '—'}", f"anotadas como consulta: {anotadas(red)}"])
-        if r.get("nota"):
-            partes.append(r["nota"])
-        detalle += f"<li><b>{red}</b><br><small>{e(' · '.join(str(t) for t in partes))}</small></li>"
-    corte = next((r.get("corte") for r in filas if r.get("corte")), "")
-    fuente = f"Zernio, {e(corte)}. " if corte else "Aún sin lectura de Zernio. "
-    return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Conversaciones por red.</p>"
-            f"<details><summary>Ver más</summary><ul class='lista'>{detalle}</ul>"
-            f"<p class='g'>{fuente}Una conversación puede ser publicidad; no todas son clientes.</p></details>")
+        campos = ([("Consultas anotadas en la hoja", anotadas(red))] if directo else
+                  [("Conversaciones", msj), ("Comentarios", r.get("comentarios", "") or "—"), ("Anotadas como consulta", anotadas(red))])
+        campos += [(str(x.get("indicador", "")), x.get("valor", "")) for x in redes if str(x.get("indicador", "")).lower().startswith(red.lower())]
+        campos += [("Nota", r.get("nota", "")), ("Periodo", f"Zernio, {corte}" if corte and not directo else "")]
+        prox = "".join(f"<li>{e(x.get('fecha', ''))} · {e(x.get('tema', ''))}</li>"
+                       for x in sorted(programadas, key=fecha_orden) if red.lower() in str(x.get("redes", "")).lower())
+        n = detalle(red, campos, externo(bandejas[red], "Abrir bandeja"),
+                    f"<h3>Publicaciones programadas</h3><ul class='lista'>{prox}</ul>" if prox else "")
+        tarjetas += f"<div class='dato' {toca(n)}>{LOGOS[red.lower()]} <small>{red}</small><b>{e(msj)}</b></div>"
+    return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Conversaciones por red. Toca una para ver su detalle. "
+            "Puede haber publicidad; no todas son clientes.</p>")
 
 
 def mejor_publicacion(filas):
@@ -278,11 +300,12 @@ def whatsapp(tel):
     return f'<a href="https://wa.me/{d}" rel="noreferrer">WhatsApp</a>'
 
 
-def tabla(cab, filas, vacio="Nada por ahora."):
+def tabla(cab, filas, vacio="Nada por ahora.", ids=None):
     if not filas:
         return f"<p class='g'>{e(vacio)}</p>"
     h = "".join(f"<th>{e(c)}</th>" for c in cab)
-    b = "".join("<tr>" + "".join(f"<td data-l='{e(t)}'>{c}</td>" for t, c in zip(cab, f)) + "</tr>" for f in filas)
+    b = "".join((f"<tr {toca(ids[i])}>" if ids else "<tr>") + "".join(f"<td data-l='{e(t)}'>{c}</td>" for t, c in zip(cab, f)) + "</tr>"
+                for i, f in enumerate(filas))
     return f"<table><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>"
 
 
@@ -309,8 +332,8 @@ def pintar(d, ahora):
              for r in d["Metas"] if numero(r.get("meta_usd")) and 1 <= numero(r.get("mes")) <= 12}
     meta_mes = metas.get(mes, META_MENSUAL)
     nombres = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
-    anillos_metas = "".join(
-        anillo(contratado(m), v, f"{nombres[int(m[5:7]) - 1].capitalize()} {m[:4]}", f"USD {contratado(m):,.0f} de {v:,.0f}")
+    anillos_metas = lambda: "".join(
+        aro(contratado(m), v, f"{nombres[int(m[5:7]) - 1].capitalize()} {m[:4]}", f"USD {contratado(m):,.0f} de {v:,.0f}")
         for m, v in sorted(metas.items()) if m >= mes)
     desde_inicio = sum(numero(r.get("monto_contratado_usd")) for r in ops
                        if "2026-12-24" <= r.get("fecha_cierre", "") <= "2027-01-23")
@@ -353,44 +376,86 @@ def pintar(d, ahora):
     alcance = "".join(f"<div class='dato'><b>{e(v)}</b><small>{e(t)}</small></div>" for t, v in (
         ("alcance", cifra.get("IG + FB, alcance (30 d)")), ("publicaciones", cifra.get("IG + FB, publicaciones (30 d)")),
         ("interacción", cifra.get("IG + FB, interacción (30 d)"))) if v)
+    DETALLES.clear()
+    contacto = {str(r.get("nombre", "")).lower(): r for r in d["Contactos"]}
+
+    def det_seg(r):
+        c = contacto.get(str(r.get("nombre", "")).lower(), {})
+        return detalle(r.get("nombre", ""), [("Qué falta", r.get("motivo", "")), ("Canal", r.get("canal", "")), ("Desde", r.get("fecha", "")),
+                                            ("Prioridad", r.get("prioridad", "")), ("Último trabajo", c.get("ultimo_trabajo", ""))], enlace_seg(r))
+
+    def det_cliente(r):
+        return detalle(r.get("nombre", ""), [("Último trabajo", r.get("ultimo_trabajo", "")), ("Próxima acción", r.get("proxima_accion", "")),
+                                            ("Prioridad", r.get("prioridad", ""))], mensaje(r.get("telefono", ""), r.get("nombre", "")))
+
+    def det_correo(r):
+        ident = str(r.get("id", ""))
+        url = "https://mail.google.com/mail/?authuser=fundisenos@gmail.com" + (f"#all/{ident}" if re.fullmatch(r"[0-9a-f]{10,20}", ident) else "")
+        cuerpo = str(r.get("texto", "")).lstrip("'") or "El texto llega con la próxima actualización del correo."
+        return detalle(r.get("asunto", ""), [("De", r.get("de", "")), ("Fecha", r.get("fecha", "")), ("Estado", r.get("estado", ""))],
+                       externo(url, "Responder en Gmail"), f"<div class='cuerpo'>{e(cuerpo)}</div>")
+
+    def det_meta(titulo, valor, meta):
+        falta = max(0, meta - valor)
+        abiertas_q = [r for r in cotizadas if r.get("estado", "").lower() not in ("ganado", "perdido")]
+        return detalle(f"Meta · {titulo}", [("Contratado", f"USD {valor:,.0f}"), ("Meta", f"USD {meta:,.0f}"), ("Falta", f"USD {falta:,.0f}"),
+                                           ("Equivale a", f"{-int(-falta // 1200)} trabajos de USD 1,200 (ticket medio declarado)"),
+                                           ("Cotizaciones abiertas", f"{len(abiertas_q)} · USD {sum(numero(r.get('monto_cotizado_usd')) for r in abiertas_q):,.0f}")],
+                       "<a href='#' data-ir='Ventas'>Ver ventas</a>")
+
+    def det_tarea(r, titulo, campos):
+        area = r.get("area", "")
+        ir = f"<a href='#' data-ir='{area}'>Ir a {area}</a>" if area in ("Redes", "Ventas", "WhatsApp", "Correo") else ""
+        return detalle(titulo, campos, ir)
+
+    ids_correo = [det_correo(r) for r in d["Correo"]]
+    sin_leer_ids = [(r, i) for r, i in zip(d["Correo"], ids_correo) if r.get("estado", "").lower() == "sin leer"]
+    ids_seg = [det_seg(r) for r in seg]
+    ids_antiguos = [det_cliente(r) for r in antiguos]
+
+    def aro(valor, meta, titulo, texto):
+        return f"<div {toca(det_meta(titulo, valor, meta))}>{anillo(valor, meta, titulo, texto)}</div>"
+
     sin_leer = [r for r in d["Correo"] if r.get("estado", "").lower() == "sin leer"]
     if d["Correo"]:
         correos = ("<ul class='lista'>" + "".join(
-            f"<li><b>{e(r.get('de', ''))}</b><br><small>{e(r.get('asunto', ''))}</small></li>" for r in sin_leer[:4]) + "</ul>"
+            f"<li {toca(i)}><b>{e(r.get('de', ''))}</b><br><small>{e(r.get('asunto', ''))}</small></li>" for r, i in sin_leer_ids[:4]) + "</ul>"
             if sin_leer else "<p class='g'>No hay correos sin abrir.</p>") + "<p><a href='#' data-ir='Correo'>Ver el correo</a></p>"
         titulo_correo = f"Correos por abrir ({len(sin_leer)})"
     else:
         correos = "<p class='g'>El correo todavía no está conectado.</p><p><a href='#' data-ir='Ajustes'>Conectarlo</a></p>"
         titulo_correo = "Correos por abrir"
     proximos = ("<ul class='lista'>" + "".join(
-        f"<li>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('motivo', ''))}</small></li>" for r in seg[:3])
+        f"<li {toca(i)}>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('motivo', ''))}</small></li>" for r, i in zip(seg[:3], ids_seg))
         + "</ul><p><a href='#' data-ir='Ventas'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
     panel = ("<div class='panel'>"
              + bloque(titulo_correo, correos)
-             + bloque("Consultas por red", consultas_por_red(d["Consultas"], ops))
+             + bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"]))
              + bloque(f"Seguimientos pendientes ({len(seg)})", proximos)
              + bloque("Meta del mes", "<div class='anillos'>"
-                      + anillo(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>")
+                      + aro(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>")
              + "</div>")
 
     vistas = {
         "Hoy": [panel],
         "Ventas": [
+            "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
                    + barra("del 24/12 al 23/01, primera meta", desde_inicio, PRIMERA_META)
                    + "<p class='g'>Contratado no es cobrado.</p>"),
-            (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas}</div>") if anillos_metas else ""),
+            (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas()}</div>") if anillos_metas() else ""),
             bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
                 ["Quién", "Qué falta", "Desde", "Abrir"],
-                [[persona(r.get("nombre", "")), e(r.get("motivo", "")), logos_de(r.get("canal", "")) + " " + e(r.get("fecha", "")), enlace_seg(r)] for r in seg])),
+                [[persona(r.get("nombre", "")), e(r.get("motivo", "")), logos_de(r.get("canal", "")) + " " + e(r.get("fecha", "")), enlace_seg(r)] for r in seg], ids=ids_seg)),
             bloque("Tareas", tabla(["#", "Tarea", "Dónde", "Por qué"],
-                   [[e(r.get(c, "")) for c in ("orden", "tarea", "donde", "motivo")] for r in d["Tareas"]])),
+                   [[e(r.get(c, "")) for c in ("orden", "tarea", "donde", "motivo")] for r in d["Tareas"]],
+                   ids=[det_tarea(r, r.get("tarea", ""), [("Dónde", r.get("donde", "")), ("Por qué", r.get("motivo", ""))]) for r in d["Tareas"]])),
             bloque("Embudo", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])),
             bloque("Origen de las consultas", barras([(logos_de(a) + " " + e(a), b) for a, b in sorted(origen.items(), key=lambda x: -x[1])], "Todavía no hay consultas anotadas.")),
             bloque(f"Clientes anteriores por contactar ({len(antiguos)})", tabla(
                 ["Nombre", "Último trabajo", "Próxima acción", "Abrir"],
                 [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), e(r.get("proxima_accion", "")),
-                  whatsapp(r.get("telefono", ""))] for r in antiguos])),
+                  whatsapp(r.get("telefono", ""))] for r in antiguos], ids=ids_antiguos)),
         ],
         "Redes": [
             redes_tarjetas(d["Redes"]),
@@ -398,16 +463,18 @@ def pintar(d, ahora):
             bloque(f"Publicaciones programadas ({len(d['Programadas'])})", publicaciones(d["Programadas"])),
         ],
         "WhatsApp": [
+            "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque(f"Por responder ({len(wa_seg)})", tabla(["Quién", "Qué falta", "Desde", "Abrir"],
-                   [[persona(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in wa_seg])),
+                   [[persona(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in wa_seg], ids=[det_seg(r) for r in wa_seg])),
             bloque(f"Clientes para escribir ({len(con_tel)})", tabla(["Nombre", "Último trabajo", "Abrir"],
-                   [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), mensaje(r.get("telefono", ""), r.get("nombre", ""))] for r in con_tel])
+                   [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), mensaje(r.get("telefono", ""), r.get("nombre", ""))] for r in con_tel], ids=[det_cliente(r) for r in con_tel])
                    + "<p class='g'>El mensaje se abre escrito; tú lo revisas y lo envías. Uno a uno.</p>"),
         ],
         "Correo": [
+            "<input type='search' class='buscar' placeholder='Buscar correo' aria-label='Buscar correo'>",
             bloque("Correo de fundisenos@gmail.com", tabla(["Fecha", "De", "Asunto", "Estado"],
                    [[e(r.get(c, "")) for c in ("fecha", "de", "asunto", "estado")] for r in d["Correo"]],
-                   "Todavía no está conectado. Falta autorizar el programa que anota el correo en la hoja.")
+                   "Todavía no está conectado. Falta autorizar el programa que anota el correo en la hoja.", ids=ids_correo)
                    + '<p><a href="https://mail.google.com/mail/?authuser=fundisenos@gmail.com" rel="noreferrer">Abrir Gmail</a></p>'),
         ],
         "Mejoras": [
@@ -415,7 +482,8 @@ def pintar(d, ahora):
                    + barras([(logos_de(a) + " " + e(a), n) for a, n in Counter(r.get("area", "") for r in abiertas).most_common()])),
             bloque(f"Por hacer ({len(abiertas)})", tabla(["Prioridad", "Área", "Qué hacer", "Estado"],
                    [[f"<span class='chip p{e(r.get('prioridad', ''))[:1]}'>Prioridad {e(r.get('prioridad', ''))}</span>"] + [e(r.get(c, "")) for c in ("area", "mejora", "estado")] for r in abiertas],
-                   "Sin pendientes anotados.")),
+                   "Sin pendientes anotados.",
+                   ids=[det_tarea(r, r.get("area", ""), [("Qué hacer", r.get("mejora", "")), ("Prioridad", r.get("prioridad", "")), ("Estado", r.get("estado", ""))]) for r in abiertas])),
         ],
     }
     con_correo = bool(d["Correo"])
@@ -446,7 +514,9 @@ def pintar(d, ahora):
 
     nav = "".join(f"<button class='tab' data-v='{n}'>{svg(ICONOS[n])}<span>{n}</span></button>" for n in vistas)
     secciones = "".join(f"<div class='vista' id='v-{n}'{'' if n == 'Hoy' else ' hidden'}>{''.join(c)}</div>" for n, c in vistas.items())
-    sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen")} for r in filas] for p, filas in d.items()}
+    secciones += "".join(DETALLES) + ("<div id='hoja' hidden><div class='velo'></div><div class='ficha' role='dialog' aria-modal='true'>"
+                                      "<button class='cerrar' aria-label='Cerrar'>✕</button><div id='ficha'></div></div></div>")
+    sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen") and not (p == "Correo" and c in ("texto", "id"))} for r in filas] for p, filas in d.items()}
     datos = json.dumps(sin_contacto, ensure_ascii=False).replace("<", "\\u003c")
     partes = [
         f"<header><img src='{MONO}' alt='Fundiseños' width='34' height='34'><div><h1>Centro de control</h1>"
@@ -475,7 +545,21 @@ var tabs=[].slice.call(document.querySelectorAll('.tab'));
 function ver(n){tabs.forEach(function(t){var si=t.dataset.v===n;t.classList.toggle('on',si);t.setAttribute('aria-selected',si)});window.scrollTo(0,0);
 [].forEach.call(document.querySelectorAll('.vista'),function(v){v.hidden=v.id!=='v-'+n})}
 tabs.forEach(function(t){t.onclick=function(){ver(t.dataset.v)}});ver('Hoy');
-[].forEach.call(document.querySelectorAll('[data-ir]'),function(a){a.onclick=function(e){e.preventDefault();ver(a.dataset.ir)}});
+var hoja=$('hoja'),previo=null;
+function abrir(el){var t=$(el.dataset.d);if(!t)return;previo=el;$('ficha').innerHTML=t.innerHTML;hoja.hidden=false;document.body.style.overflow='hidden';
+history.pushState({hoja:1},'');hoja.querySelector('.cerrar').focus()}
+function ocultar(){hoja.hidden=true;document.body.style.overflow='';if(previo)previo.focus({preventScroll:true})}
+function cerrar(){if(hoja.hidden)return;ocultar();if(history.state&&history.state.hoja)history.back()}
+window.addEventListener('popstate',function(){if(!hoja.hidden)ocultar()});
+document.addEventListener('click',function(e){
+var ir=e.target.closest('[data-ir]');if(ir){e.preventDefault();cerrar();ver(ir.dataset.ir);return}
+if(e.target.closest('.cerrar,.velo')){cerrar();return}
+var el=e.target.closest('[data-d]');if(!el||e.target.closest('a,button,input,summary'))return;abrir(el)});
+document.addEventListener('keydown',function(e){
+if(e.key==='Escape')cerrar();
+if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-d]')){e.preventDefault();abrir(e.target)}});
+[].forEach.call(document.querySelectorAll('.buscar'),function(i){i.oninput=function(){var q=i.value.toLowerCase();
+[].forEach.call(i.closest('.vista').querySelectorAll('tbody tr'),function(r){r.hidden=r.textContent.toLowerCase().indexOf(q)<0})}});
 
 var llave=function(){return localStorage.getItem('gk')||''};
 $('sinllave').hidden=!!llave();$('conllave').hidden=!llave();
