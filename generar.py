@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
-PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado"]
+PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
 VUELTAS = 600000
@@ -39,7 +39,7 @@ CSS = (
     ".bar{height:8px;background:var(--linea);border-radius:8px}.bar i{display:block;height:8px;background:var(--bronce);border-radius:8px}"
     "main input,main textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--linea);background:#fff;color:inherit;font:inherit;font-size:16px}main section button{margin:8px 8px 0 0}"
     "#chat p{white-space:pre-wrap;border-left:3px solid var(--linea);padding-left:10px}#chat p.yo{border-color:var(--bronce);font-weight:700}"
-    "@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(6,1fr);gap:0;padding:4px 2px}nav button{padding:8px 0;font-size:12px}.kpi{grid-template-columns:1fr 1fr}main thead{display:none}main table,main tbody,main tr,main td{display:block}"
+    "@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(7,1fr);gap:0;padding:4px 2px}nav button{padding:8px 0;font-size:12px}.kpi{grid-template-columns:1fr 1fr}main thead{display:none}main table,main tbody,main tr,main td{display:block}"
     "main tr{border-bottom:1px solid var(--linea);padding:10px 0}main tr:last-child{border:0}main td{border:0;padding:2px 0}main td:first-child{font-weight:700}"
     "td+td::before{content:attr(data-l)' · ';color:#6B6458;font-size:12px}td a{margin:6px 0 0}td:has(a)::before{content:none}}"
 )
@@ -63,6 +63,7 @@ CSS += (
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
+    ".titulo{margin:4px 0 12px;color:var(--tinta)}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
     "@media(max-width:640px){.posts{grid-template-columns:1fr}nav button{font-size:11px}}"
     "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"
 )
@@ -87,6 +88,7 @@ LOGOS = {
     "correo": marca("#233751", '<path fill="none" stroke="#F3EFE7" stroke-width="1.6" d="M5 7h14v10H5zM5 7.500l7 5.500 7-5.500"/>'),
 }
 ICONOS = {
+    "Ajustes": '<circle cx="12" cy="12" r="3.200"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900L7 7M17 17l2.100 2.100M19.1 4.900L17 7M7 17l-2.1 2.1"/>',
     "Hoy": '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
     "Ventas": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     "Redes": '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.300 11l7.4-4M8.3 13l7.4 4"/>',
@@ -149,6 +151,29 @@ def publicaciones(filas):
 
 def bloque(titulo, cuerpo):
     return f"<section class='card'><h2>{e(titulo)}</h2>{cuerpo}</section>"
+
+
+def consultas_por_red(filas, ops):
+    """Zernio se copia en la pestaña Consultas; WhatsApp directo sale de las oportunidades anotadas."""
+    anotadas = lambda red: sum(red.lower() in str(o.get("canal_origen", "")).lower() for o in ops)
+    por_red = {str(r.get("red", "")).lower(): r for r in filas}
+    tarjetas = ""
+    for red in ("Instagram", "Facebook", "TikTok", "WhatsApp"):
+        r = por_red.get(red.lower(), {})
+        directo = red == "WhatsApp"
+        msj = anotadas(red) if directo else r.get("mensajes", "")
+        msj = "—" if msj == "" else msj
+        com = r.get("comentarios", "")
+        sub = "anotados en la hoja" if directo else "conversaciones"
+        pie = [] if directo else [f"Comentarios: {com if com != '' else '—'}", f"Anotadas como consulta: {anotadas(red)}"]
+        if r.get("nota"):
+            pie.append(r["nota"])
+        tarjetas += (f"<div class='dato'>{LOGOS[red.lower()]} <small>{red}</small><b>{e(msj)}</b><small>{sub}</small>"
+                     + "".join(f"<small class='g'>{e(t)}</small>" for t in pie) + "</div>")
+    corte = next((r.get("corte") for r in filas if r.get("corte")), "")
+    return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>"
+            + (f"Zernio, {e(corte)}. " if corte else "Aún sin lectura de Zernio. ")
+            + "Una conversación puede ser publicidad; no todas son clientes.</p>")
 
 
 def mejor_publicacion(filas):
@@ -276,7 +301,15 @@ def pintar(d, ahora):
     cotizadas = [r for r in ops if r.get("fecha_cotizacion")]
     ganadas = [r for r in ops if numero(r.get("monto_contratado_usd"))]
     mes = ahora.strftime("%Y-%m")
-    del_mes = sum(numero(r.get("monto_contratado_usd")) for r in ops if r.get("fecha_cierre", "").startswith(mes))
+    contratado = lambda m: sum(numero(r.get("monto_contratado_usd")) for r in ops if r.get("fecha_cierre", "").startswith(m))
+    del_mes = contratado(mes)
+    metas = {f"{int(numero(r.get('anio'))):04d}-{int(numero(r.get('mes'))):02d}": numero(r.get("meta_usd"))
+             for r in d["Metas"] if numero(r.get("meta_usd")) and 1 <= numero(r.get("mes")) <= 12}
+    meta_mes = metas.get(mes, META_MENSUAL)
+    nombres = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+    anillos_metas = "".join(
+        anillo(contratado(m), v, f"{nombres[int(m[5:7]) - 1].capitalize()} {m[:4]}", f"USD {contratado(m):,.0f} de {v:,.0f}")
+        for m, v in sorted(metas.items()) if m >= mes)
     desde_inicio = sum(numero(r.get("monto_contratado_usd")) for r in ops
                        if "2026-12-24" <= r.get("fecha_cierre", "") <= "2027-01-23")
     origen = {}
@@ -319,8 +352,10 @@ def pintar(d, ahora):
         ("alcance", cifra.get("IG + FB, alcance (30 d)")), ("publicaciones", cifra.get("IG + FB, publicaciones (30 d)")),
         ("interacción", cifra.get("IG + FB, interacción (30 d)"))) if v)
     panel = ("<div class='panel'>"
+             + bloque("Consultas por red", consultas_por_red(d["Consultas"], ops))
+             + (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas}</div>") if anillos_metas else "")
              + bloque("Contratado frente a la meta", "<div class='anillos'>"
-                      + anillo(del_mes, META_MENSUAL, "Este mes", f"USD {del_mes:,.0f} de {META_MENSUAL:,.0f}")
+                      + anillo(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}")
                       + anillo(desde_inicio, PRIMERA_META, "Primera meta", f"USD {desde_inicio:,.0f} de {PRIMERA_META:,.0f}") + "</div>")
              + bloque("Embudo de ventas", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])
                       + ("" if ops else "<p class='g'>Aún no hay consultas anotadas en Oportunidades.</p>"))
@@ -340,7 +375,6 @@ def pintar(d, ahora):
         "Hoy": [
             f"<div class='kpi'>{k}</div>",
             panel,
-            bloque("Asistente Gemini", ASISTENTE),
             bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
                 ["Quién", "Qué falta", "Desde", "Abrir"],
                 [[persona(r.get("nombre", "")), e(r.get("motivo", "")), logos_de(r.get("canal", "")) + " " + e(r.get("fecha", "")), enlace_seg(r)] for r in seg])),
@@ -348,7 +382,7 @@ def pintar(d, ahora):
                    [[e(r.get(c, "")) for c in ("orden", "tarea", "donde", "motivo")] for r in d["Tareas"]])),
         ],
         "Ventas": [
-            bloque("Meta del mes", barra("este mes, meta mensual", del_mes, META_MENSUAL)
+            bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
                    + barra("del 24/12 al 23/01, primera meta", desde_inicio, PRIMERA_META)
                    + "<p class='g'>Contratado no es cobrado.</p>"),
             bloque("Embudo", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])),
@@ -383,6 +417,32 @@ def pintar(d, ahora):
                    "Sin pendientes anotados.")),
         ],
     }
+    con_correo = bool(d["Correo"])
+
+    def estado(red, nombre, ok, detalle):
+        return (f"<li>{LOGOS[red]} <b>{nombre}</b> <span class='chip {'p1' if ok else ''}'>{'Conectado' if ok else 'Sin conectar'}</span>"
+                f"<br><small>{detalle}</small></li>")
+
+    vistas["Ajustes"] = [
+        "<h2 class='titulo'>Configuración</h2>",
+        bloque("Asistente Gemini", ASISTENTE),
+        bloque("Correo de Gmail", "<ul class='lista'>" + estado("correo", "fundisenos@gmail.com", con_correo,
+               "El panel muestra los mensajes recientes." if con_correo else "Zernio ya lo tiene, pero el panel lee la hoja: falta tu permiso para el programa.") + "</ul>"
+               + ("" if con_correo else "<ol><li>Abre el programa con la cuenta de Fundiseños.</li><li>Elige <b>instalar</b> y pulsa <b>Ejecutar</b>.</li>"
+                  "<li>Revisa los permisos (solo lectura del correo) y acéptalos.</li></ol>")
+               + "<p><a href='https://script.google.com/home/projects/17IYqirz52u_2DQOSGayD093nhM1Rw6tAG7BFZTWAIirYjLa73Ad2bxd8/edit' rel='noreferrer'>Abrir el programa de correo</a></p>"),
+        bloque("Redes sociales", "<ul class='lista'>"
+               + estado("instagram", "Instagram", True, "@fundisenos_gye, en Zernio")
+               + estado("facebook", "Facebook", True, "Fundiseños, en Zernio")
+               + estado("tiktok", "TikTok", True, "@fundisenos, en Zernio")
+               + estado("google", "Ficha de Google", True, "En Zernio")
+               + estado("whatsapp", "WhatsApp", False, "No se migra el número sin comprobar antes que siga funcionando.")
+               + "</ul><p class='g'>Revisado el 25/12. Las cifras del panel aún se copian a mano. Para sumar una red, conéctala en el perfil Fundiseños de Zernio; "
+                 "una cuenta adicional puede tener costo, revísalo antes.</p><p><a href='https://zernio.com' rel='noreferrer'>Abrir Zernio</a></p>"),
+        bloque("Datos", f"<p>El panel se actualiza cada hora desde la hoja.</p><p><a href='https://docs.google.com/spreadsheets/d/{HOJA}/edit' rel='noreferrer'>Abrir la hoja</a></p>"
+               "<button class='sec' onclick=\"localStorage.removeItem('cc');localStorage.removeItem('gk');location.reload()\">Olvidar este equipo</button>"),
+    ]
+
     nav = "".join(f"<button class='tab' data-v='{n}'>{svg(ICONOS[n])}<span>{n}</span></button>" for n in vistas)
     secciones = "".join(f"<div class='vista' id='v-{n}'{'' if n == 'Hoy' else ' hidden'}>{''.join(c)}</div>" for n, c in vistas.items())
     sin_contacto = {p: [{c: v for c, v in r.items() if c not in ("telefono", "correo", "imagen")} for r in filas] for p, filas in d.items()}
@@ -391,7 +451,6 @@ def pintar(d, ahora):
         f"<header><img src='{MONO}' alt='' width='44' height='44'><div><h1>Fundiseños</h1>"
         f"<p>Centro de control · {ahora:%d/%m %H:%M}</p></div></header>",
         f"<nav aria-label='Secciones'>{nav}</nav>", f"<main>{secciones}</main>",
-        "<footer><button class='sec' onclick=\"localStorage.removeItem('cc');localStorage.removeItem('gk');location.reload()\">Olvidar este equipo</button></footer>",
         f"<script type='application/json' id='datos'>{datos}</script>", GUION,
         Path(__file__).with_name("asistente.html").read_text(encoding="utf-8"), TEMA,
     ]
@@ -443,7 +502,7 @@ var suma=function(l,c){return l.reduce(function(t,r){return t+(parseFloat(r[c])|
 return {consultas:o.length,cotizadas:o.filter(function(r){return v(r,'fecha_cotizacion')}).length,ganadas:g.length,
 cotizado_usd:suma(o,'monto_cotizado_usd'),contratado_usd:suma(g,'monto_contratado_usd'),
 contratado_este_mes_usd:suma(g.filter(function(r){return v(r,'fecha_cierre').indexOf(mes)===0}),'monto_contratado_usd'),
-cobrado:'no se registra todavía',metas:{primera:3000,recuperar_al_mes:6000,mensual_objetivo:10000},oportunidades:o.slice(-30)}}
+cobrado:'no se registra todavía',metas:{primera:3000,recuperar_al_mes:6000,mensual_objetivo:10000,por_mes:D.Metas},oportunidades:o.slice(-30)}}
 var CONSULTAS={
 novedades:['Resumen del día: tareas, seguimientos, ventas, metas y publicaciones programadas.',function(){var s=pendientes(),x=ventas();delete x.oportunidades;
 return {hoy:hoy(),tareas:D.Tareas,seguimientos_pendientes:s.length,seguimientos_primeros:s.slice(0,8),ventas:x,publicaciones:D.Programadas}}],
@@ -453,6 +512,7 @@ clientes:['Clientes anteriores que todavía no se han contactado.',function(){va
 return {sin_contactar:r.length,primeros:r.slice(0,40)}}],
 ventas:['Oportunidades, cotizado, contratado, embudo y metas en USD.',ventas],
 metricas:['Cifras de redes anotadas a mano en la hoja (no son en vivo).',function(){return D.Redes}],
+consultas:['Mensajes y comentarios por red social, copiados de Zernio a la hoja.',function(){return D.Consultas}],
 publicaciones:['Publicaciones programadas: fecha, hora, redes y tema.',function(){return D.Programadas}],
 correo:['Correos recientes de la bandeja: fecha, remitente, asunto y si está leído.',function(){return D.Correo.length?D.Correo:{aviso:'el correo todavía no está conectado'}}],
 mejoras:['Mejoras pendientes por área y prioridad.',function(){return D.Mejoras}]};
@@ -503,7 +563,7 @@ throw new Error('no pude abrir la voz en vivo ('+errores.join(' | ')+')')}
 async function api(d){
 if(d.op==='catalogo')return {herramientas:HERRAMIENTAS,ia:{conectada:!!llave(),proveedor:'gemini',modelo:llave()?MODELOS[0]:''}};
 if(d.op==='consulta')return {datos:consultar(String(d.consulta||''))};
-if(!llave())throw new Error('pega tu llave de Gemini en la pestaña Hoy');
+if(!llave())throw new Error('pega tu llave de Gemini en Ajustes');
 if(d.op==='preguntar')return preguntar(d);
 if(d.op==='transcribir')return transcribir(d);
 if(d.op==='ia_live_token')return tokenVivo(d);
