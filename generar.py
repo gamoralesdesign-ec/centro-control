@@ -158,6 +158,11 @@ def externo(url, texto):
     return f'<a href="{e(url)}" rel="noreferrer">{e(texto)}</a>'
 
 
+def cotizar(texto, **datos):
+    extra = "".join(f" data-{c}='{e(str(v))}'" for c, v in datos.items())
+    return f"<a href='#' data-cotizar{extra}>{e(texto)}</a>"
+
+
 def publicaciones(filas):
     if not filas:
         return "<p class='g'>No hay publicaciones programadas.</p>"
@@ -459,11 +464,12 @@ def pintar(d, ahora):
         c = contacto.get(str(r.get("nombre", "")).lower(), {})
         return detalle(r.get("nombre", ""), [("Qué falta", r.get("motivo", "")), ("Canal", r.get("canal", "")), ("Desde", r.get("fecha", "")),
                                             ("Prioridad", r.get("prioridad", "")), ("Último trabajo", c.get("ultimo_trabajo", ""))],
-                       enlace_seg(r) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
+                       cotizar("Cotizar", nombre=r.get("nombre", ""), tel=c.get("telefono", ""), correo=c.get("correo", ""),
+                                               canal=r.get("canal", "")) + enlace_seg(r) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
 
     def det_cliente(r):
         return detalle(r.get("nombre", ""), [("Último trabajo", r.get("ultimo_trabajo", "")), ("Próxima acción", r.get("proxima_accion", "")),
-                                            ("Prioridad", r.get("prioridad", ""))], mensaje(r.get("telefono", ""), r.get("nombre", "")))
+                                            ("Prioridad", r.get("prioridad", ""))], cotizar("Cotizar", nombre=r.get("nombre", ""), tel=r.get("telefono", ""), correo=r.get("correo", "")) + mensaje(r.get("telefono", ""), r.get("nombre", "")))
 
     def det_correo(r):
         ident = str(r.get("id", ""))
@@ -515,7 +521,8 @@ def pintar(d, ahora):
 
     vistas = {
         "Hoy": ["<div class='anotar solo-puente'><button type='button' data-anota='consulta'>+ Consulta</button>"
-                "<button type='button' data-anota='venta'>+ Venta</button></div>", panel],
+                "<button type='button' data-anota='venta'>+ Venta</button>"
+                "<button type='button' data-cotizar>+ Cotizar</button></div>", panel],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
@@ -606,6 +613,7 @@ def pintar(d, ahora):
         f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)}</script>",
         Path(__file__).with_name("puente.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
+        Path(__file__).with_name("cotizar.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
     ]
     css = CSS
