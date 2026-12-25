@@ -1,0 +1,79 @@
+<style>
+@media(max-width:480px){nav{flex-wrap:nowrap!important}nav .tab{flex:1 1 0!important;min-width:0!important;padding-left:0!important;padding-right:0!important;font-size:9.5px!important;overflow:hidden}}
+.conta .cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.conta .cifra{background:#fffdf8;border:1px solid #e2dccf;border-radius:14px;padding:12px}.conta .cifra b{display:block;font-size:20px;color:#233751}.conta .cifra small{opacity:.75}
+.conta button{min-height:44px;border-radius:999px;padding:8px 16px}
+.conta .fila-b{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.conta .orden{background:#fffdf8;border:1px solid #e2dccf;border-radius:14px;padding:14px;margin-bottom:10px}
+.conta .orden b{color:#233751}.conta .orden .saldo{font-size:18px;margin:6px 0}
+.conta .avance{height:8px;background:#eee8dc;border-radius:4px;overflow:hidden}.conta .avance i{display:block;height:100%;background:#2e7d4f}
+.conta li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e2dccf}.conta ul{list-style:none;padding:0;margin:0}
+.conta li span:last-child{white-space:nowrap;font-weight:700}
+</style>
+<script>
+(function(){
+var raiz=document.getElementById('conta');
+var METODOS=['Efectivo','Transferencia','De Una','PayPhone','Tarjeta','Cheque'],CATEGORIAS=['Materiales','Mano de obra','Transporte','Servicios','Herramientas','Impuestos','Otros'];
+var $=function(i){return document.getElementById(i)};
+function el(t,a,h){var n=document.createElement(t);for(var k in a||{}){if(k==='text')n.textContent=a[k];else n.setAttribute(k,a[k])}(h||[]).forEach(function(x){x&&n.appendChild(x)});return n}
+function dinero(n){return 'USD '+Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function hoy(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Guayaquil'}).format(new Date())}
+function nuevo(l){return l+'-'+hoy().replace(/-/g,'').slice(2)+'-'+Math.random().toString(36).slice(2,8)}
+function pedir(datos){var k=(localStorage.getItem('pk')||'').split('|');if(!k[1])return Promise.reject(new Error('Conecta este equipo en Ajustes.'));
+datos.k=k[1];datos.op='conta';
+return fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify(datos)}).then(function(r){return r.json()}).then(function(r){
+if(r.error)throw new Error(r.error==='operación desconocida'?'Falta actualizar el puente para activar la contabilidad.':r.error);datosC=r;pintar();return r})}
+var datosC=null;
+
+function boton(texto,fn,clase){var b=el('button',{type:'button',text:texto});if(clase)b.className=clase;b.onclick=function(){fn(b)};return b}
+function mensaje(t){raiz.textContent='';raiz.appendChild(el('section',{'class':'card'},[el('h2',{text:'Contabilidad'}),el('p',{text:t}),boton('Reintentar',cargar)]))}
+function cargar(){if(!raiz)return;if(!datosC){raiz.textContent='';raiz.appendChild(el('p',{'class':'g',text:'Cargando…'}))}pedir({que:'leer'}).catch(function(e){mensaje(e.message)})}
+
+function cobradoDe(id){return datosC.movimientos.reduce(function(s,m){return s+(m.tipo==='cobro'&&m.orden===id?Number(m.monto_usd):0)},0)}
+function suma(tipo,mes){return datosC.movimientos.reduce(function(s,m){return s+(m.tipo===tipo&&m.fecha.indexOf(mes)===0?Number(m.monto_usd):0)},0)}
+function pintar(){if(!raiz)return;raiz.textContent='';var mes=hoy().slice(0,7),vivas=datosC.ordenes.filter(function(o){return o.estado!=='anulada'});
+var vendido=vivas.reduce(function(s,o){return s+(o.fecha.indexOf(mes)===0?Number(o.total_usd):0)},0),porCobrar=vivas.reduce(function(s,o){return s+Number(o.total_usd)-cobradoDe(o.id)},0),
+cobros=suma('cobro',mes),gastos=suma('gasto',mes);
+var cifras=el('div',{'class':'cifras'});[['Vendido este mes',vendido],['Cobrado este mes',cobros],['Gastos este mes',gastos],['Caja del mes (cobros − gastos)',cobros-gastos],['Por cobrar',porCobrar]].forEach(function(x){
+cifras.appendChild(el('div',{'class':'cifra'},[el('small',{text:x[0]}),el('b',{text:dinero(x[1])})]))});raiz.appendChild(cifras);
+raiz.appendChild(el('div',{'class':'fila-b'},[boton('+ Orden',function(){formOrden({})}),boton('+ Gasto',formGasto),boton('Exportar para contador',exportar),boton('Actualizar',cargar)]));
+raiz.appendChild(el('h2',{text:'Órdenes'}));
+if(!datosC.ordenes.length)raiz.appendChild(el('p',{'class':'g',text:'Todavía no hay órdenes. Se crean al aprobar una cotización.'}));
+datosC.ordenes.slice().reverse().forEach(function(o){var c=cobradoDe(o.id),total=Number(o.total_usd),saldo=total-c,barra=el('i');barra.style.width=Math.min(100,100*c/total)+'%';
+var acciones=el('div',{'class':'fila-b'});
+if(o.estado!=='anulada'){if(saldo>0.001)acciones.appendChild(boton('Registrar pago',function(){formPago(o,saldo)}));
+if(o.estado==='abierta')acciones.appendChild(boton('Marcar entregada',function(b){b.disabled=true;pedir({que:'estado',id:o.id,estado:'entregada'}).catch(function(e){b.disabled=false;alert(e.message)})}))}
+raiz.appendChild(el('div',{'class':'orden'},[el('b',{text:o.cliente}),el('div',{text:o.trabajo}),el('small',{text:o.id+' · '+o.fecha+' · '+o.estado}),
+el('p',{'class':'saldo',text:'Saldo '+dinero(saldo)+' de '+dinero(total)}),el('div',{'class':'avance'},[barra]),acciones]))});
+raiz.appendChild(el('h2',{text:'Libro de caja'}));var u=el('ul');datosC.movimientos.slice(-30).reverse().forEach(function(m){
+u.appendChild(el('li',{},[el('span',{text:m.fecha+' · '+(m.tercero||m.categoria)+' · '+m.metodo}),el('span',{text:(m.tipo==='gasto'?'− ':'+ ')+dinero(m.monto_usd)})]))});
+raiz.appendChild(datosC.movimientos.length?u:el('p',{'class':'g',text:'Sin movimientos.'}))}
+
+// --- formularios ---
+function hoja(titulo,campos,textoBoton,guardar){var f=$('ficha');f.textContent='';f.appendChild(el('h2',{text:titulo}));
+var form=el('form',{'class':'coti',novalidate:''});campos.forEach(function(c){var n;
+if(c.opciones){n=el('select',{id:c.id});c.opciones.forEach(function(o){n.appendChild(el('option',{text:o}))})}else n=el('input',c.attr||{}),n.id=c.id;
+if(c.valor!==undefined)n.value=c.valor;form.appendChild(el('label',{'for':c.id,text:c.texto}));form.appendChild(n)});
+var aviso=el('p',{'class':'g',role:'alert'}),b=el('button',{type:'submit',text:textoBoton});form.appendChild(aviso);form.appendChild(b);
+form.onsubmit=function(e){e.preventDefault();b.disabled=true;aviso.textContent='Guardando…';guardar().then(function(){$('hoja').querySelector('.cerrar').click()}).catch(function(x){b.disabled=false;aviso.textContent=x.message})};
+f.appendChild(form);var h=$('hoja');if(h.hidden){h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'')}}
+var dec={type:'number',inputmode:'decimal',min:'0',step:'0.01'};
+function formOrden(c){var id=c.id||nuevo('O');hoja('Crear orden de trabajo',[{id:'o-cli',texto:'Cliente',valor:c.cliente||''},{id:'o-tra',texto:'Trabajo',valor:c.trabajo||''},
+{id:'o-tot',texto:'Total aprobado (USD)',attr:dec,valor:c.total||''},{id:'o-ent',texto:'Entrega acordada',valor:c.entrega||''}],'Crear orden',
+function(){return pedir({que:'orden',id:id,cliente:$('o-cli').value.trim(),trabajo:$('o-tra').value.trim(),total:$('o-tot').value,entrega:$('o-ent').value.trim()})})}
+function formPago(o,saldo){var id=nuevo('M');hoja('Pago de '+o.cliente,[{id:'p-mon',texto:'Monto (USD) · saldo '+dinero(saldo),attr:dec},{id:'p-met',texto:'Método de pago',opciones:METODOS},
+{id:'p-fec',texto:'Fecha',attr:{type:'date'},valor:hoy()},{id:'p-not',texto:'Referencia o nota'}],'Registrar pago',
+function(){return pedir({que:'movimiento',tipo:'cobro',id:id,orden:o.id,monto:$('p-mon').value,metodo:$('p-met').value,fecha:$('p-fec').value,nota:$('p-not').value.trim()})})}
+function formGasto(){var id=nuevo('M');hoja('Registrar gasto',[{id:'g-mon',texto:'Monto (USD)',attr:dec},{id:'g-cat',texto:'Categoría',opciones:CATEGORIAS},{id:'g-ter',texto:'Proveedor'},
+{id:'g-met',texto:'Método de pago',opciones:METODOS},{id:'g-fec',texto:'Fecha',attr:{type:'date'},valor:hoy()},{id:'g-not',texto:'Factura o nota'}],'Registrar gasto',
+function(){return pedir({que:'movimiento',tipo:'gasto',id:id,monto:$('g-mon').value,categoria:$('g-cat').value,tercero:$('g-ter').value.trim(),metodo:$('g-met').value,fecha:$('g-fec').value,nota:$('g-not').value.trim()})})}
+function exportar(){var cab=['id','fecha','tipo','orden','tercero','categoria','metodo','monto_usd','nota'];
+// El apóstrofo evita que la hoja de cálculo del contador ejecute un texto como fórmula.
+function celda(v){v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
+var csv='﻿'+[cab.join(',')].concat(datosC.movimientos.map(function(m){return cab.map(function(c){return celda(m[c])}).join(',')})).join('\r\n');
+var a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'libro-caja-'+hoy()+'.csv'});document.body.appendChild(a);a.click();a.remove()}
+
+window.CONTA={orden:formOrden,cargar:cargar,csv:exportar};
+var tab=document.querySelector('.tab[data-v="Caja"]');if(tab)tab.addEventListener('click',cargar);
+})();
+</script>
