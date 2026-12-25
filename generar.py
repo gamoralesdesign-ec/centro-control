@@ -419,7 +419,7 @@ def facturas_emitidas(filas):
                       [[e(r.get("fecha", "")), e(r.get("cliente", "")), f"USD {num(r.get('total_usd')):,.2f}",
                         f"USD {num(r.get('iva_usd')):,.2f}" if str(r.get("iva_usd", "")).strip() else "—", e(str(r.get("numero", ""))[-4:])] for r in filas])
               + "<p class='g'>Cotejadas con el Facturador SRI el 25/12/2026 (autorizadas, 01/01 a 25/12). "
-              "La 2340 no aparece entre las autorizadas.</p>")
+              "La 2340 (13/03) está anulada y no se cuenta.</p>")
     return bloque("Facturas emitidas 2026", cuerpo)
 
 
