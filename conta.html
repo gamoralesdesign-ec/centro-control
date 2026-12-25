@@ -26,12 +26,12 @@ if(r.error)throw new Error(r.error==='operación desconocida'?'Falta actualizar 
 var datosC=null,verDocs=false;
 
 function boton(texto,fn,clase){var b=el('button',{type:'button',text:texto});if(clase)b.className=clase;b.onclick=function(){fn(b)};return b}
-function mensaje(t){raiz.textContent='';raiz.appendChild(el('section',{'class':'card'},[el('h2',{text:'Contabilidad'}),el('p',{text:t}),boton('Reintentar',cargar)]))}
+function mensaje(t){['compras','inventario'].forEach(function(n){var x=$(n);if(x&&!datosC)x.textContent=t});raiz.textContent='';raiz.appendChild(el('section',{'class':'card'},[el('h2',{text:'Contabilidad'}),el('p',{text:t}),boton('Reintentar',cargar)]))}
 function cargar(){if(!raiz)return;if(!datosC){raiz.textContent='';raiz.appendChild(el('p',{'class':'g',text:'Cargando…'}))}pedir({que:'leer'}).catch(function(e){mensaje(e.message)})}
 
 function cobradoDe(id){return datosC.movimientos.reduce(function(s,m){return s+(m.tipo==='cobro'&&m.orden===id?Number(m.monto_usd):0)},0)}
 function suma(tipo,mes){return datosC.movimientos.reduce(function(s,m){return s+(m.tipo===tipo&&m.fecha.indexOf(mes)===0?Number(m.monto_usd):0)},0)}
-function pintar(){if(!raiz)return;raiz.textContent='';var mes=hoy().slice(0,7),vivas=datosC.ordenes.filter(function(o){return o.estado!=='anulada'});
+function pintar(){pintarCompras();pintarInventario();if(!raiz)return;raiz.textContent='';var mes=hoy().slice(0,7),vivas=datosC.ordenes.filter(function(o){return o.estado!=='anulada'});
 var vendido=vivas.reduce(function(s,o){return s+(o.fecha.indexOf(mes)===0?Number(o.total_usd):0)},0),porCobrar=vivas.reduce(function(s,o){return s+Number(o.total_usd)-cobradoDe(o.id)},0),
 cobros=suma('cobro',mes),gastos=suma('gasto',mes);
 var cifras=el('div',{'class':'cifras'});[['Vendido este mes',vendido],['Cobrado este mes',cobros],['Gastos este mes',gastos],['Caja del mes (cobros − gastos)',cobros-gastos],['Por cobrar',porCobrar]].forEach(function(x){
@@ -55,6 +55,39 @@ el('p',{'class':'saldo',text:'Saldo '+dinero(saldo)+' de '+dinero(total)}),el('d
 raiz.appendChild(el('h2',{text:'Libro de caja'}));var u=el('ul');datosC.movimientos.slice(-30).reverse().forEach(function(m){
 u.appendChild(el('li',{},[el('span',{text:m.fecha+' · '+(m.tercero||m.categoria)+' · '+m.metodo}),el('span',{text:(m.tipo==='gasto'?'− ':'+ ')+dinero(m.monto_usd)})]))});
 raiz.appendChild(datosC.movimientos.length?u:el('p',{'class':'g',text:'Sin movimientos.'}))}
+
+// --- compras e inventario ---
+var cajaC=$('compras'),cajaI=$('inventario');
+function esCompra(m){return m.tipo==='gasto'&&(m.categoria==='Materiales'||m.categoria==='Herramientas')}
+function pintarCompras(){if(!cajaC||!datosC)return;cajaC.textContent='';
+var compras=datosC.movimientos.filter(esCompra).sort(function(a,b){return a.fecha<b.fecha?1:-1}),meses={};
+compras.forEach(function(m){var k=m.fecha.slice(0,7);meses[k]=(meses[k]||0)+Number(m.monto_usd)});
+cajaC.appendChild(el('div',{'class':'fila-b'},[boton('+ Compra',formCompra),boton('Actualizar',cargar)]));
+var cifras=el('div',{'class':'cifras'});Object.keys(meses).sort().reverse().slice(0,4).forEach(function(k){cifras.appendChild(el('div',{'class':'cifra'},[el('small',{text:'Compras '+k.slice(5)+'/'+k.slice(0,4)}),el('b',{text:dinero(meses[k])})]))});cajaC.appendChild(cifras);
+var u=el('ul');compras.slice(0,60).forEach(function(m){u.appendChild(el('li',{},[el('span',{text:m.fecha+' · '+(m.tercero||m.categoria)+(m.metodo?' · '+m.metodo:'')}),el('span',{text:dinero(m.monto_usd)})]))});
+cajaC.appendChild(compras.length?u:el('p',{'class':'g',text:'Todavía no hay compras.'}))}
+function pintarInventario(){if(!cajaI||!datosC)return;cajaI.textContent='';
+if(!datosC.inventario){cajaI.appendChild(el('p',{'class':'g',text:'Falta actualizar el puente para activar el inventario.'}));return}
+cajaI.appendChild(el('div',{'class':'fila-b'},[boton('+ Material',formItem),boton('Actualizar',cargar)]));
+if(!datosC.inventario.length)cajaI.appendChild(el('p',{'class':'g',text:'Todavía no hay materiales. Agrega los que quieras controlar.'}));
+datosC.inventario.forEach(function(i){var bajo=Number(i.minimo)>0&&Number(i.cantidad)<=Number(i.minimo);
+cajaI.appendChild(el('div',{'class':'orden'},[el('b',{text:i.nombre}),el('p',{'class':'saldo',text:i.cantidad+' '+i.unidad+(bajo?' · REPONER (mínimo '+i.minimo+')':'')}),
+el('div',{'class':'fila-b'},[boton('Entrada',function(){formAjuste(i,1)}),boton('Salida',function(){formAjuste(i,-1)},'sec')])]))})}
+function formItem(){var id=nuevo('I');hoja('Nuevo material',[{id:'i-nom',texto:'Material (ej. tubo 2×1×1.1)'},{id:'i-uni',texto:'Unidad',opciones:['unidades','metros','kg','planchas','galones']},{id:'i-can',texto:'Cantidad actual',attr:dec},{id:'i-min',texto:'Avisar cuando quede',attr:dec}],'Guardar',
+function(){return pedir({que:'item',id:id,nombre:$('i-nom').value.trim(),unidad:$('i-uni').value,cantidad:$('i-can').value,minimo:$('i-min').value})})}
+function formAjuste(i,signo){var id=nuevo('K');hoja((signo>0?'Entrada de ':'Salida de ')+i.nombre,[{id:'a-can',texto:'Cantidad ('+i.unidad+')',attr:dec},{id:'a-not',texto:'Para qué obra o motivo'}],'Guardar',
+function(){return pedir({que:'ajuste',id:id,item:i.id,cambio:signo*Math.abs(Number($('a-can').value)),nota:$('a-not').value.trim()})})}
+function formCompra(){var id=nuevo('M'),items=(datosC&&datosC.inventario)||[],ninguno='No entra al inventario';
+var campos=[{id:'c-ter',texto:'Proveedor'},{id:'c-mon',texto:'Total pagado (USD)',attr:dec},{id:'c-met',texto:'Método de pago',opciones:METODOS},{id:'c-fec',texto:'Fecha',attr:{type:'date'},valor:hoy()},{id:'c-not',texto:'Factura o nota'}];
+if(items.length)campos.push({id:'c-ite',texto:'Sumar al inventario',opciones:[ninguno].concat(items.map(function(i){return i.nombre}))},{id:'c-can',texto:'Cantidad comprada',attr:dec});
+hoja('Registrar compra',campos,'Registrar compra',function(){var it=items.length?items.filter(function(i){return i.nombre===$('c-ite').value})[0]:null;
+var d={tercero:$('c-ter').value.trim(),monto:$('c-mon').value,metodo:$('c-met').value,fecha:$('c-fec').value,nota:$('c-not').value.trim(),id:id};
+if(datosC&&!datosC.inventario){d.que='movimiento';d.tipo='gasto';d.categoria='Materiales'}else{d.que='compra';if(it){d.item=it.id;d.cantidad=$('c-can').value}}
+return pedir(d)})}
+['Compras','Inventario'].forEach(function(n){var t=document.querySelector('.tab[data-v="'+n+'"]');if(t)t.addEventListener('click',cargar)});
+// Con la pestaña abierta, las cifras de la hoja se releen cada minuto.
+setInterval(function(){var v=[].slice.call(document.querySelectorAll('#v-Caja,#v-Compras,#v-Inventario')).some(function(x){return !x.hidden});
+if(v&&!document.hidden&&$('hoja').hidden&&(localStorage.getItem('pk')||''))pedir({que:'leer'}).catch(function(){})},60000);
 
 // --- formularios ---
 function hoja(titulo,campos,textoBoton,guardar){var f=$('ficha');f.textContent='';f.appendChild(el('h2',{text:titulo}));
@@ -80,7 +113,7 @@ function celda(v){v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.rep
 var csv='﻿'+[cab.join(',')].concat(datosC.movimientos.map(function(m){return cab.map(function(c){return celda(m[c])}).join(',')})).join('\r\n');
 var a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'libro-caja-'+hoy()+'.csv'});document.body.appendChild(a);a.click();a.remove()}
 
-function guardar(c){pedir({que:'cotizacion',id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2)}).catch(function(){})}
+function guardar(c){pedir({que:'cotizacion',ident:c.ident,dir:c.dir,correo:c.correo,tel:c.tel,id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2)}).catch(function(){})}
 window.CONTA={guardar:guardar,orden:formOrden,cargar:cargar,csv:exportar};
 var tab=document.querySelector('.tab[data-v="Caja"]');if(tab)tab.addEventListener('click',cargar);
 })();
