@@ -1,0 +1,38 @@
+name: Publicar centro de control
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # cada hora
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["generar.py", ".github/workflows/publicar.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet google-auth requests
+      - run: python generar.py
+        env:
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          CLAVE_PANEL: ${{ secrets.CLAVE_PANEL }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: sitio
+      - uses: actions/deploy-pages@v5
