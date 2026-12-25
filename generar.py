@@ -834,3 +834,4 @@ if __name__ == "__main__":
     except Exception as err:  # sin detalle: el registro es público
         raise SystemExit(f"Falló: {type(err).__name__}")
 # Reconstrucción pedida el 25/12 tras anotar publicaciones.
+# Reconstrucción: canales nuevos e historial.
