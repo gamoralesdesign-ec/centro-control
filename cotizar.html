@@ -132,6 +132,7 @@ boton('Enviar PDF por WhatsApp','',function(){var file=window.File&&new File([ar
 if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:saludo(c)}).then(function(){estado.textContent='Compartida.';registrar(c).then(function(m){estado.textContent='Compartida.'+m})}).catch(function(){estado.textContent='No se compartió.'});return}
 bajar();var n=telefono(c.tel);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(saludo(c)),'_blank','noopener');
 estado.textContent='Descargué el PDF: adjúntalo en el chat y toca enviar.'});
+if(window.CONTA)boton('Cliente aprobó: crear orden','',function(){window.CONTA.orden({id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2),entrega:c.plazo})});
 boton('Descargar PDF','menor',bajar);
 boton('Editar','menor',function(){formulario(c)});
 v.appendChild(estado);f.appendChild(v);abrirHoja()}
