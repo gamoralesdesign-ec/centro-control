@@ -53,12 +53,13 @@ function fichas(nombre,titulo,opciones){return'<fieldset class="fichas"><legend>
 $('ficha').innerHTML='<h2>'+(venta?'Anotar venta':'Anotar consulta')+'</h2><form class="anota-f">'
 +(venta?'<label for="a-monto">Monto contratado (USD)</label><input id="a-monto" type="number" inputmode="decimal" min="1" step="0.01" required>':'')
 +fichas('a-canal','Llegó por',canales)+fichas('a-origen','Tipo de cliente',['Nuevo','Recomendado','Recompra'])
++(venta?'':fichas('a-int','Intención de compra',['Alta','Media','Baja']))
 +'<label for="a-serv">Trabajo</label><input id="a-serv" placeholder="Portón, pasamanos, pérgola…" maxlength="80">'
 +'<label for="a-ciudad">Ciudad</label><select id="a-ciudad"><option value="">Sin dato</option><option>Guayaquil</option><option>Samborondón</option><option>Daule</option></select>'
 +'<button type="submit">Guardar</button></form>';
 var h=$('hoja');h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'');
 var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button');
-anotar({que:tipo,canal:f.querySelector('[name=a-canal]:checked').value,origen:f.querySelector('[name=a-origen]:checked').value,servicio:$('a-serv').value,ciudad:$('a-ciudad').value,monto:venta?$('a-monto').value:''},b,function(){h.querySelector('.cerrar').click()})}}
+anotar({que:tipo,intencion:venta?'':f.querySelector('[name=a-int]:checked').value,canal:f.querySelector('[name=a-canal]:checked').value,origen:f.querySelector('[name=a-origen]:checked').value,servicio:$('a-serv').value,ciudad:$('a-ciudad').value,monto:venta?$('a-monto').value:''},b,function(){h.querySelector('.cerrar').click()})}}
 
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
