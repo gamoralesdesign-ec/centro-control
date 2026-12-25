@@ -63,7 +63,7 @@ CSS += (
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
-    ".titulo{margin:4px 0 12px;color:var(--tinta)}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
+    ".titulo{margin:4px 0 12px;color:var(--tinta)}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}summary{cursor:pointer;color:var(--tinta);font-weight:700;padding:10px 0}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
     "@media(max-width:640px){.posts{grid-template-columns:1fr}nav button{font-size:11px}}"
     "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"
 )
@@ -157,23 +157,24 @@ def consultas_por_red(filas, ops):
     """Zernio se copia en la pestaña Consultas; WhatsApp directo sale de las oportunidades anotadas."""
     anotadas = lambda red: sum(red.lower() in str(o.get("canal_origen", "")).lower() for o in ops)
     por_red = {str(r.get("red", "")).lower(): r for r in filas}
-    tarjetas = ""
+    tarjetas, detalle = "", ""
     for red in ("Instagram", "Facebook", "TikTok", "WhatsApp"):
         r = por_red.get(red.lower(), {})
         directo = red == "WhatsApp"
         msj = anotadas(red) if directo else r.get("mensajes", "")
         msj = "—" if msj == "" else msj
         com = r.get("comentarios", "")
-        sub = "anotados en la hoja" if directo else "conversaciones"
-        pie = [] if directo else [f"Comentarios: {com if com != '' else '—'}", f"Anotadas como consulta: {anotadas(red)}"]
+        tarjetas += f"<div class='dato'>{LOGOS[red.lower()]} <small>{red}</small><b>{e(msj)}</b></div>"
+        partes = (["cifra: consultas anotadas en la hoja"] if directo else
+                  [f"comentarios: {com if com != '' else '—'}", f"anotadas como consulta: {anotadas(red)}"])
         if r.get("nota"):
-            pie.append(r["nota"])
-        tarjetas += (f"<div class='dato'>{LOGOS[red.lower()]} <small>{red}</small><b>{e(msj)}</b><small>{sub}</small>"
-                     + "".join(f"<small class='g'>{e(t)}</small>" for t in pie) + "</div>")
+            partes.append(r["nota"])
+        detalle += f"<li><b>{red}</b><br><small>{e(' · '.join(str(t) for t in partes))}</small></li>"
     corte = next((r.get("corte") for r in filas if r.get("corte")), "")
-    return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>"
-            + (f"Zernio, {e(corte)}. " if corte else "Aún sin lectura de Zernio. ")
-            + "Una conversación puede ser publicidad; no todas son clientes.</p>")
+    fuente = f"Zernio, {e(corte)}. " if corte else "Aún sin lectura de Zernio. "
+    return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Conversaciones por red.</p>"
+            f"<details><summary>Ver más</summary><ul class='lista'>{detalle}</ul>"
+            f"<p class='g'>{fuente}Una conversación puede ser publicidad; no todas son clientes.</p></details>")
 
 
 def mejor_publicacion(filas):
