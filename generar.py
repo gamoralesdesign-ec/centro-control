@@ -163,6 +163,20 @@ def cotizar(texto, **datos):
     return f"<a href='#' data-cotizar{extra}>{e(texto)}</a>"
 
 
+def acciones():
+    """Los tres atajos de Hoy, con icono y texto."""
+    trazos = {
+        "consulta": "<path d='M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z'/><path d='M12.5 8v7M9 11.5h7'/>",
+        "venta": "<circle cx='12' cy='12' r='9'/><path d='M15 8.8c-.5-.9-1.6-1.5-3-1.5-1.700 0-3 .9-3 2.300 0 3.200 6 1.600 6 4.800 0 1.400-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.100-1.600M12 5.500v13'/>",
+        "cotizar": "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M9 13h6M9 17h4'/>",
+    }
+    botones = (("data-anota='consulta'", "consulta", "Consulta"), ("data-anota='venta'", "venta", "Venta"), ("data-cotizar", "cotizar", "Cotizar"))
+    return "<div class='anotar solo-puente'>" + "".join(
+        f"<button type='button' {a} class='atajo'><i><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' "
+        f"stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>{trazos[i]}</svg></i><span>{t}</span></button>"
+        for a, i, t in botones) + "</div>"
+
+
 def publicaciones(filas):
     if not filas:
         return "<p class='g'>No hay publicaciones programadas.</p>"
@@ -520,9 +534,7 @@ def pintar(d, ahora):
              + "</div>")
 
     vistas = {
-        "Hoy": ["<div class='anotar solo-puente'><button type='button' data-anota='consulta'>+ Consulta</button>"
-                "<button type='button' data-anota='venta'>+ Venta</button>"
-                "<button type='button' data-cotizar>+ Cotizar</button></div>", panel,
+        "Hoy": [acciones(), panel,
                 f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}'></section>"],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
