@@ -1,0 +1,19 @@
+<script>
+(function(){
+var c=document.getElementById('vivo');if(!c)return;
+function dinero(n){return 'USD '+Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+var ultimo=null;
+function pintar(r){ultimo=r;var m=localStorage.getItem('vista')||'comercial';c.textContent='';var h=document.createElement('h2');h.textContent='Ahora en la hoja';c.appendChild(h);
+var g=document.createElement('div');g.className='datos';({contable:[['Cobrado',dinero(r.cobrado)],['Gastos',dinero(r.gastos)],['Por cobrar',dinero(r.porCobrar)]],
+marketing:[['Por responder',r.seguimientos],['Consultas del mes',r.consultas],['Cotizadas',r.cotizadas]],
+comercial:[['Por responder',r.seguimientos],['Ventas',r.ganadas],['Vendido',dinero(r.vendido)]]}[m]||[]).forEach(function(x){
+var d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');d.className='dato';b.textContent=x[1];s.textContent=x[0];if(String(x[1]).length>7){b.style.fontSize='15px';b.style.whiteSpace='nowrap'}d.appendChild(b);d.appendChild(s);g.appendChild(d)});c.appendChild(g);
+var p=document.createElement('p');p.className='g';p.textContent='Leído a las '+new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',hour:'2-digit',minute:'2-digit'}).format(new Date())+' · se actualiza cada minuto.';c.appendChild(p);c.hidden=false}
+// Con un puente anterior la tarjeta simplemente no aparece.
+function leer(){var k=(localStorage.getItem('pk')||'').split('|');if(!k[1]||document.hidden)return;
+fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify({k:k[1],op:'conta',que:'resumen'})})
+.then(function(r){return r.json()}).then(function(r){if(r.resumen)pintar(r.resumen)}).catch(function(){})}
+document.addEventListener('modo',function(){if(ultimo)pintar(ultimo)});
+leer();setInterval(leer,60000);document.addEventListener('visibilitychange',leer);
+})();
+</script>
