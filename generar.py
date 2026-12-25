@@ -95,6 +95,7 @@ ICONOS = {
     "Redes": '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.300 11l7.4-4M8.3 13l7.4 4"/>',
     "WhatsApp": '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.700z"/>',
     "Correo": '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
+    "Caja": '<path d="M3 7h18v12H3zM3 7l2-3h12l2 3M16 13h2"/>',
     "Mejoras": '<path d="M9 6h11M9 12h11M9 18h11M3.500 6l1 1 2-2M3.500 12l1 1 2-2M3.500 18l1 1 2-2"/>',
 }
 
@@ -577,6 +578,7 @@ def pintar(d, ahora):
                    + '<p><a href="https://mail.google.com/mail/?authuser=fundisenos@gmail.com" rel="noreferrer">Abrir Gmail</a></p>'),
             "</div>",
         ],
+        "Caja": ["<h2 class='titulo'>Contabilidad</h2><div id='conta' class='conta'></div>"],
         "Mejoras": [
             bloque("Avance", "<div class='anillos'>" + anillo(len(d["Mejoras"]) - len(abiertas), len(d["Mejoras"]), "Hechas", f"{len(d['Mejoras']) - len(abiertas)} de {len(d['Mejoras'])} mejoras") + "</div>"
                    + barras([(logos_de(a) + " " + e(a), n) for a, n in Counter(r.get("area", "") for r in abiertas).most_common()])),
@@ -627,6 +629,7 @@ def pintar(d, ahora):
         Path(__file__).with_name("puente.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("cotizar.html").read_text(encoding="utf-8"),
+        Path(__file__).with_name("conta.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("estado.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
     ]
