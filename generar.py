@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
 # La pestaña «Correo» la llena cada hora (sin el texto) el programa de operacion/nube/correo.
-PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas"]
+PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas", "Facturas"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
 VUELTAS = 600000
@@ -405,6 +405,24 @@ def tabla(cab, filas, vacio="Nada por ahora.", ids=None):
     return f"<table><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>"
 
 
+def facturas_emitidas(filas):
+    """Facturas ya emitidas en el SRI, tomadas de la pestaña «Facturas» de la hoja."""
+    def num(v):
+        try:
+            return float(str(v).replace(",", "."))
+        except ValueError:
+            return 0.0
+    filas = sorted((r for r in filas if r.get("numero")), key=lambda r: str(r.get("fecha", "")), reverse=True)
+    total = sum(num(r.get("total_usd")) for r in filas)
+    cuerpo = (f"<p><b>{len(filas)} facturas · USD {total:,.2f}</b> (con IVA). Facturado no es lo mismo que cobrado.</p>"
+              + tabla(["Fecha", "Cliente", "Total", "IVA", "Factura"],
+                      [[e(r.get("fecha", "")), e(r.get("cliente", "")), f"USD {num(r.get('total_usd')):,.2f}",
+                        f"USD {num(r.get('iva_usd')):,.2f}", e(str(r.get("numero", ""))[-4:])] for r in filas])
+              + "<p class='g'>Fuente: PDF de facturas guardados en la Mac; falta cotejar con el SRI. "
+              "No aparecen la 2340 ni la 2342.</p>")
+    return bloque("Facturas emitidas 2026", cuerpo)
+
+
 def barra(titulo, valor, meta):
     p = min(100, round(100 * valor / meta)) if meta else 0
     return (f"<p><b>USD {valor:,.0f}</b> de USD {meta:,.0f} · {e(titulo)}</p>"
@@ -578,7 +596,7 @@ def pintar(d, ahora):
                    + '<p><a href="https://mail.google.com/mail/?authuser=fundisenos@gmail.com" rel="noreferrer">Abrir Gmail</a></p>'),
             "</div>",
         ],
-        "Caja": ["<h2 class='titulo'>Contabilidad</h2><div id='conta' class='conta'></div>"],
+        "Caja": ["<h2 class='titulo'>Contabilidad</h2><div id='conta' class='conta'></div>", facturas_emitidas(d["Facturas"])],
         "Mejoras": [
             bloque("Avance", "<div class='anillos'>" + anillo(len(d["Mejoras"]) - len(abiertas), len(d["Mejoras"]), "Hechas", f"{len(d['Mejoras']) - len(abiertas)} de {len(d['Mejoras'])} mejoras") + "</div>"
                    + barras([(logos_de(a) + " " + e(a), n) for a, n in Counter(r.get("area", "") for r in abiertas).most_common()])),
