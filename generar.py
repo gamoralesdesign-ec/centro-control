@@ -40,7 +40,7 @@ CSS = (
     ".bar{height:8px;background:var(--linea);border-radius:8px}.bar i{display:block;height:8px;background:var(--bronce);border-radius:8px}"
     "main input,main textarea{width:100%;padding:12px;border-radius:8px;border:1px solid var(--linea);background:#fff;color:inherit;font:inherit;font-size:16px}main section button{margin:8px 8px 0 0}"
     "#chat p{white-space:pre-wrap;border-left:3px solid var(--linea);padding-left:10px}#chat p.yo{border-color:var(--bronce);font-weight:700}"
-    "@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(7,1fr);gap:0;padding:4px 2px}nav button{padding:8px 0;font-size:12px}.kpi{grid-template-columns:1fr 1fr}main thead{display:none}main table,main tbody,main tr,main td{display:block}"
+    "@media(max-width:640px){nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0;padding:4px 2px}nav button{padding:8px 0;font-size:12px}.kpi{grid-template-columns:1fr 1fr}main thead{display:none}main table,main tbody,main tr,main td{display:block}"
     "main tr{border-bottom:1px solid var(--linea);padding:10px 0}main tr:last-child{border:0}main td{border:0;padding:2px 0}main td:first-child{font-weight:700}"
     "td+td::before{content:attr(data-l)' · ';color:#6B6458;font-size:12px}td a{margin:6px 0 0}td:has(a)::before{content:none}}"
 )
