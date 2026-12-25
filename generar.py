@@ -135,7 +135,7 @@ def fecha_orden(r):
 
 DETALLES = []
 # Identificador público del acceso de Google (tipo "aplicación web"). Vacío = la bandeja integrada está apagada.
-GMAIL_CLIENTE = os.environ.get("GMAIL_CLIENTE", "")
+GMAIL_CLIENTE = os.environ.get("GMAIL_CLIENTE", "45388558340-ue114pkrri5itqu4093tav7o7dj41i1t.apps.googleusercontent.com")
 
 
 def detalle(titulo, campos, accion="", cuerpo=""):
