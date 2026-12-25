@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
-PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo"]
+PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
 VUELTAS = 600000
@@ -60,6 +60,9 @@ CSS += (
     ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
     ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
     ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
+    ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
+    ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
+    ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
     "@media(max-width:640px){.posts{grid-template-columns:1fr}nav button{font-size:11px}}"
     "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"
 )
@@ -146,6 +149,23 @@ def publicaciones(filas):
 
 def bloque(titulo, cuerpo):
     return f"<section class='card'><h2>{e(titulo)}</h2>{cuerpo}</section>"
+
+
+def mejor_publicacion(filas):
+    if not filas:
+        return ""
+    r = filas[0]
+    img = r.get("imagen", "")
+    img = (f"<img class='arte' src='{img}' alt='{e(r.get('tema', ''))}'>"
+           if re.fullmatch(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+", img) else "")
+    cifras = "".join(f"<div class='dato'><b>{e(r.get(c, ''))}</b><small>{t}</small></div>"
+                     for c, t in (("alcance", "alcance"), ("vistas", "vistas"), ("me_gusta", "me gusta")))
+    enlace = str(r.get("enlace", ""))
+    ver = (f"<p><a href='{e(enlace)}' rel='noreferrer'>Ver en la red</a></p>"
+           if enlace.startswith(("https://www.instagram.com/", "https://www.facebook.com/")) else "")
+    return bloque("Mejor publicación", f"<div class='mejor'>{img}<div><p>{logos_de(r.get('red', ''))} <b>{e(r.get('tema', ''))}</b><br>"
+                  f"<small>{e(r.get('fecha', ''))} · la de mayor alcance en el muro</small></p><div class='datos'>{cifras}</div>"
+                  f"<p class='g'>Dato del {e(r.get('corte', ''))}.</p>{ver}</div></div>")
 
 
 def redes_tarjetas(filas):
@@ -288,12 +308,38 @@ def pintar(d, ahora):
     wa_seg = [r for r in seg if r.get("canal", "").lower() == "whatsapp"]
     con_tel = [r for r in antiguos if re.sub(r"\D", "", r.get("telefono", ""))]
 
+    cifra = {str(r.get("indicador", "")): r.get("valor", "") for r in d["Redes"]}
+    seguidores = []
+    for nombre, valor in cifra.items():
+        if nombre.lower().endswith("seguidores") and numero(valor):
+            red = nombre.split(",")[0]
+            seguidores.append((logos_de(red) + " " + e(red), numero(valor)))
+    canales = Counter(r.get("canal", "Otro") for r in seg)
+    alcance = "".join(f"<div class='dato'><b>{e(v)}</b><small>{e(t)}</small></div>" for t, v in (
+        ("alcance", cifra.get("IG + FB, alcance (30 d)")), ("publicaciones", cifra.get("IG + FB, publicaciones (30 d)")),
+        ("interacción", cifra.get("IG + FB, interacción (30 d)"))) if v)
+    panel = ("<div class='panel'>"
+             + bloque("Contratado frente a la meta", "<div class='anillos'>"
+                      + anillo(del_mes, META_MENSUAL, "Este mes", f"USD {del_mes:,.0f} de {META_MENSUAL:,.0f}")
+                      + anillo(desde_inicio, PRIMERA_META, "Primera meta", f"USD {desde_inicio:,.0f} de {PRIMERA_META:,.0f}") + "</div>")
+             + bloque("Embudo de ventas", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])
+                      + ("" if ops else "<p class='g'>Aún no hay consultas anotadas en Oportunidades.</p>"))
+             + bloque("Por atender", barras([("Seguimientos", len(seg)), ("Sin contactar", len(antiguos))])
+                      + "<h3>Seguimientos por canal</h3>"
+                      + barras([(logos_de(c) + " " + e(c), n) for c, n in canales.most_common()]))
+             + bloque("Redes", barras(seguidores) + "<p class='g'>Seguidores por red.</p>"
+                      + (f"<h3>Instagram y Facebook, 30 días</h3><div class='datos'>{alcance}</div>" if alcance else ""))
+             + mejor_publicacion(d["Destacado"])
+             + bloque("Mejoras prioritarias", barras([("Hechas", len(d["Mejoras"]) - len(abiertas)), ("Por hacer", len(abiertas))])
+                      + "<ul class='lista'>" + "".join(
+                          f"<li><span class='chip p{e(str(r.get('prioridad', '')))[:1]}'>{e(r.get('area', ''))}</span> {e(r.get('mejora', ''))}</li>"
+                          for r in abiertas[:4]) + "</ul><p><a href='#' data-ir='Mejoras'>Ver todas</a></p>")
+             + "</div>")
+
     vistas = {
         "Hoy": [
             f"<div class='kpi'>{k}</div>",
-            bloque("Meta del mes", "<div class='anillos'>" + anillo(del_mes, META_MENSUAL, "Este mes", f"USD {del_mes:,.0f} de {META_MENSUAL:,.0f}")
-                   + anillo(desde_inicio, PRIMERA_META, "Primera meta", f"USD {desde_inicio:,.0f} de {PRIMERA_META:,.0f}") + "</div>"),
-            bloque("Pendientes por canal", barras([(logos_de(c) + " " + e(c), n) for c, n in sorted(Counter(r.get("canal", "Otro") for r in seg).items(), key=lambda x: -x[1])])),
+            panel,
             bloque("Asistente Gemini", ASISTENTE),
             bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
                 ["Quién", "Qué falta", "Desde", "Abrir"],
@@ -369,6 +415,7 @@ var tabs=[].slice.call(document.querySelectorAll('.tab'));
 function ver(n){tabs.forEach(function(t){var si=t.dataset.v===n;t.classList.toggle('on',si);t.setAttribute('aria-selected',si)});window.scrollTo(0,0);
 [].forEach.call(document.querySelectorAll('.vista'),function(v){v.hidden=v.id!=='v-'+n})}
 tabs.forEach(function(t){t.onclick=function(){ver(t.dataset.v)}});ver('Hoy');
+[].forEach.call(document.querySelectorAll('[data-ir]'),function(a){a.onclick=function(e){e.preventDefault();ver(a.dataset.ir)}});
 
 var llave=function(){return localStorage.getItem('gk')||''};
 $('sinllave').hidden=!!llave();$('conllave').hidden=!llave();
