@@ -64,7 +64,7 @@ CSS += (
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
-    ".titulo{margin:4px 0 12px;color:var(--tinta)}[data-d]{cursor:pointer}[data-d]:focus-visible{outline:2px solid var(--bronce);outline-offset:2px}li[data-d],.dato[data-d]{position:relative;padding-right:18px}li[data-d]::after,.dato[data-d]::after{content:'›';position:absolute;right:6px;top:50%;margin-top:-12px;font-size:20px;color:var(--bronce)}tr[data-d]:hover{background:#f6f2ea}tr[hidden]{display:none!important}.buscar{width:100%;box-sizing:border-box;margin:0 0 12px}main{padding-bottom:96px}#hoja{position:fixed;inset:0;z-index:100000}#hoja[hidden]{display:none}.velo{position:absolute;inset:0;background:rgba(23,36,56,.55)}.ficha{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:#fffdf8;border-radius:16px 16px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}.ficha h2{margin:0 40px 10px 0;color:var(--tinta);overflow-wrap:anywhere}.cerrar{position:absolute;right:10px;top:10px;padding:6px 12px}.ficha dt{font-size:12px;opacity:.7}.ficha dd{margin:0 0 8px;overflow-wrap:anywhere}.cuerpo{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #e2dccf;padding-top:10px;line-height:1.5}.accion a{display:block;text-align:center;background:var(--tinta);color:var(--marfil);border-radius:8px;padding:13px;text-decoration:none;font-weight:700}@media(max-width:640px){#fab{transform:scale(.8);right:8px!important;bottom:8px!important}tr[hidden]{display:none!important}}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}summary{cursor:pointer;color:var(--tinta);font-weight:700;padding:10px 0}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
+    ".dato.pend{box-shadow:inset 0 0 0 2px #A4825E}.titulo{margin:4px 0 12px;color:var(--tinta)}[data-d]{cursor:pointer}[data-d]:focus-visible{outline:2px solid var(--bronce);outline-offset:2px}li[data-d],.dato[data-d]{position:relative;padding-right:18px}li[data-d]::after,.dato[data-d]::after{content:'›';position:absolute;right:6px;top:50%;margin-top:-12px;font-size:20px;color:var(--bronce)}tr[data-d]:hover{background:#f6f2ea}tr[hidden]{display:none!important}.buscar{width:100%;box-sizing:border-box;margin:0 0 12px}main{padding-bottom:96px}#hoja{position:fixed;inset:0;z-index:100000}#hoja[hidden]{display:none}.velo{position:absolute;inset:0;background:rgba(23,36,56,.55)}.ficha{position:absolute;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:#fffdf8;border-radius:16px 16px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}.ficha h2{margin:0 40px 10px 0;color:var(--tinta);overflow-wrap:anywhere}.cerrar{position:absolute;right:10px;top:10px;padding:6px 12px}.ficha dt{font-size:12px;opacity:.7}.ficha dd{margin:0 0 8px;overflow-wrap:anywhere}.cuerpo{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #e2dccf;padding-top:10px;line-height:1.5}.accion a{display:block;text-align:center;background:var(--tinta);color:var(--marfil);border-radius:8px;padding:13px;text-decoration:none;font-weight:700}@media(max-width:640px){#fab{transform:scale(.8);right:8px!important;bottom:8px!important}tr[hidden]{display:none!important}}.redsoc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.redsoc b{display:block;font-size:30px;color:var(--tinta)}.redsoc small{display:block}summary{cursor:pointer;color:var(--tinta);font-weight:700;padding:10px 0}main ol{padding-left:20px}@media(max-width:400px){nav button{font-size:10px}}"
     "@media(max-width:640px){.posts{grid-template-columns:1fr}nav button{font-size:11px}}"
     "@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}"
 )
@@ -134,6 +134,8 @@ def fecha_orden(r):
 
 
 DETALLES = []
+# Identificador público del acceso de Google (tipo "aplicación web"). Vacío = la bandeja integrada está apagada.
+GMAIL_CLIENTE = os.environ.get("GMAIL_CLIENTE", "")
 
 
 def detalle(titulo, campos, accion="", cuerpo=""):
@@ -198,6 +200,34 @@ def consultas_por_red(filas, ops, redes, programadas):
         tarjetas += f"<div class='dato' {toca(n)}>{LOGOS[red.lower()]} <small>{red}</small><b>{e(msj)}</b></div>"
     return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Conversaciones por red. Toca una para ver su detalle. "
             "Puede haber publicidad; no todas son clientes.</p>")
+
+
+def publicaciones_de_hoy(filas, ahora):
+    """Por red: lo que toca hoy, lo anotado como subido (columna «subido» de Programadas) y lo que falta."""
+    hoy = (ahora.month % 12, ahora.day)
+    subidas = {"Instagram": "https://www.instagram.com/fundisenos_gye/", "Facebook": "https://business.facebook.com/latest/content_calendar",
+               "TikTok": "https://www.tiktok.com/upload", "WhatsApp": "https://web.whatsapp.com/", "Google": "https://business.google.com/"}
+    redes = ["Instagram", "Facebook", "TikTok", "WhatsApp"]
+    del_dia = [r for r in filas if fecha_orden(r) == hoy]
+    if any("google" in str(r.get("redes", "")).lower() for r in del_dia):
+        redes.append("Google")
+    tarjetas = ""
+    for red in redes:
+        k = red.lower()
+        toca_hoy = [r for r in del_dia if k in str(r.get("redes", "")).lower()]
+        falta = [r for r in toca_hoy if k not in str(r.get("subido", "")).lower()]
+        hechas = [r for r in toca_hoy if r not in falta]
+        proximas = sorted((r for r in filas if k in str(r.get("redes", "")).lower() and hoy < fecha_orden(r) < (99, 0)), key=fecha_orden)
+        estado = f"Falta {len(falta)}" if falta else ("Subido" if hechas else "Nada hoy")
+        campos = [("Subido", ", ".join(str(r.get("tema", "")) for r in hechas) or "Nada anotado"),
+                  ("Falta subir", ", ".join(f"{r.get('tema', '')} ({r.get('hora', '')})" for r in falta) or "Nada"),
+                  ("Siguiente", f"{proximas[0].get('fecha', '')} · {proximas[0].get('hora', '')} · {proximas[0].get('tema', '')}" if proximas else "Sin fecha programada")]
+        vista = toca_hoy or proximas[:1]
+        n = detalle(f"{red} hoy", campos, externo(subidas[red], f"Abrir {red}"), publicaciones(vista) if vista else "")
+        tarjetas += (f"<div class='dato{' pend' if falta else ''}' {toca(n)}>{LOGOS[k]} <small>{red}</small>"
+                     f"<b>{len(hechas)}/{len(toca_hoy)}</b><small>{estado}</small></div>")
+    return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Subidas de lo programado para hoy. "
+            "«Subido» sale de lo anotado en la hoja, no de las redes.</p>")
 
 
 def mejor_publicacion(filas):
@@ -393,7 +423,8 @@ def pintar(d, ahora):
         url = "https://mail.google.com/mail/?authuser=fundisenos@gmail.com" + (f"#all/{ident}" if re.fullmatch(r"[0-9a-f]{10,20}", ident) else "")
         cuerpo = str(r.get("texto", "")).lstrip("'") or "El texto llega con la próxima actualización del correo."
         return detalle(r.get("asunto", ""), [("De", r.get("de", "")), ("Fecha", r.get("fecha", "")), ("Estado", r.get("estado", ""))],
-                       externo(url, "Responder en Gmail"), f"<div class='cuerpo'>{e(cuerpo)}</div>")
+                       (f"<a href='#' data-gmail='{e(ident)}'>Abrir y responder</a>" if GMAIL_CLIENTE and ident else externo(url, "Responder en Gmail")),
+                       f"<div class='cuerpo'>{e(cuerpo)}</div>")
 
     def det_meta(titulo, valor, meta):
         falta = max(0, meta - valor)
@@ -430,6 +461,7 @@ def pintar(d, ahora):
         + "</ul><p><a href='#' data-ir='Ventas'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
     panel = ("<div class='panel'>"
              + bloque(titulo_correo, correos)
+             + bloque("Publicaciones de hoy", publicaciones_de_hoy(d["Programadas"], ahora))
              + bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"]))
              + bloque(f"Seguimientos pendientes ({len(seg)})", proximos)
              + bloque("Meta del mes", "<div class='anillos'>"
@@ -471,11 +503,13 @@ def pintar(d, ahora):
                    + "<p class='g'>El mensaje se abre escrito; tú lo revisas y lo envías. Uno a uno.</p>"),
         ],
         "Correo": [
+            "<div id='bandeja'></div><div id='correo-copia'>",
             "<input type='search' class='buscar' placeholder='Buscar correo' aria-label='Buscar correo'>",
             bloque("Correo de fundisenos@gmail.com", tabla(["Fecha", "De", "Asunto", "Estado"],
                    [[e(r.get(c, "")) for c in ("fecha", "de", "asunto", "estado")] for r in d["Correo"]],
                    "Todavía no está conectado. Falta autorizar el programa que anota el correo en la hoja.", ids=ids_correo)
                    + '<p><a href="https://mail.google.com/mail/?authuser=fundisenos@gmail.com" rel="noreferrer">Abrir Gmail</a></p>'),
+            "</div>",
         ],
         "Mejoras": [
             bloque("Avance", "<div class='anillos'>" + anillo(len(d["Mejoras"]) - len(abiertas), len(d["Mejoras"]), "Hechas", f"{len(d['Mejoras']) - len(abiertas)} de {len(d['Mejoras'])} mejoras") + "</div>"
@@ -524,6 +558,8 @@ def pintar(d, ahora):
         f"<nav aria-label='Secciones'>{nav}</nav>", f"<main>{secciones}</main>",
         f"<script type='application/json' id='datos'>{datos}</script>", GUION,
         Path(__file__).with_name("asistente.html").read_text(encoding="utf-8"), TEMA,
+        f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)}</script>",
+        Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
     ]
     css = CSS
     return ('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
