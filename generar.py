@@ -134,10 +134,6 @@ def fecha_orden(r):
 
 
 DETALLES = []
-# Aplicación web de correo/Puente.gs. Vacío = correo con sesión de una hora y sin botones para anotar.
-PUENTE_URL = os.environ.get("PUENTE_URL", "")
-
-
 def anota(texto, tipo, **datos):
     extra = "".join(f" data-{c}='{e(str(v))}'" for c, v in datos.items())
     return f"<a href='#' class='solo-puente' data-anota='{tipo}'{extra}>{e(texto)}</a>"
@@ -229,11 +225,12 @@ def publicaciones_de_hoy(filas, ahora):
         campos = [("Subido", ", ".join(str(r.get("tema", "")) for r in hechas) or "Nada anotado"),
                   ("Falta subir", ", ".join(f"{r.get('tema', '')} ({r.get('hora', '')})" for r in falta) or "Nada"),
                   ("Siguiente", f"{proximas[0].get('fecha', '')} · {proximas[0].get('hora', '')} · {proximas[0].get('tema', '')}" if proximas else "Sin fecha programada")]
-        vista = toca_hoy or proximas[:1]
+        vista = toca_hoy + proximas[:1]
+        siguiente = f"Próximo: {proximas[0].get('fecha', '')}" if proximas else "Sin próxima fecha"
         marcas = "".join(anota(f"Marcar subido: {r.get('tema', '')}", "subido", red=red, fecha=r.get("fecha", ""), tema=r.get("tema", "")) for r in falta)
         n = detalle(f"{red} hoy", campos, externo(subidas[red], f"Abrir {red}") + marcas, publicaciones(vista) if vista else "")
         tarjetas += (f"<div class='dato{' pend' if falta else ''}' {toca(n)}>{LOGOS[k]} <small>{red}</small>"
-                     f"<b>{len(hechas)}/{len(toca_hoy)}</b><small>{estado}</small></div>")
+                     f"<b>{len(hechas)}/{len(toca_hoy)}</b><small>{estado}<br>{e(siguiente)}</small></div>")
     return (f"<div class='redsoc'>{tarjetas}</div><p class='g'>Subidas de lo programado para hoy. "
             "«Subido» sale de lo anotado en la hoja, no de las redes.</p>")
 
@@ -578,15 +575,10 @@ def pintar(d, ahora):
     vistas["Ajustes"] = [
         "<h2 class='titulo'>Configuración</h2>",
         bloque("Asistente Gemini", ASISTENTE),
-        (bloque("Correo y anotaciones", "<p id='estado-puente' class='g'></p><p class='g'>Pega la llave de conexión una vez en cada equipo. "
+        bloque("Correo y anotaciones", "<p id='estado-puente' class='g'></p><p class='g'>Pega la llave de conexión una vez en cada equipo. "
                 "Se guarda solo aquí; con ella se lee y envía el correo y se anota en la hoja.</p>"
                 "<input id='llave-puente' type='password' placeholder='Llave de conexión' autocomplete='off' class='buscar'>"
-                "<button type='button' id='guardar-puente'>Guardar llave</button> <button type='button' id='quitar-puente' class='sec' hidden>Quitar de este equipo</button>") if PUENTE_URL else
-         bloque("Correo de Gmail", "<ul class='lista'>" + estado("correo", "fundisenos@gmail.com", con_correo,
-               "El panel muestra los mensajes recientes." if con_correo else "Zernio ya lo tiene, pero el panel lee la hoja: falta tu permiso para el programa.") + "</ul>"
-               + ("" if con_correo else "<ol><li>Abre el programa con la cuenta de Fundiseños.</li><li>Elige <b>instalar</b> y pulsa <b>Ejecutar</b>.</li>"
-                  "<li>Revisa los permisos (leer el correo, escribir en tus hojas y ejecutarse cada hora) y acéptalos.</li></ol>")
-               + "<p><a href='https://script.google.com/home/projects/17IYqirz52u_2DQOSGayD093nhM1Rw6tAG7BFZTWAIirYjLa73Ad2bxd8/edit' rel='noreferrer'>Abrir el programa de correo</a></p>")),
+                "<button type='button' id='guardar-puente'>Guardar llave</button> <button type='button' id='quitar-puente' class='sec' hidden>Quitar de este equipo</button>"),
         bloque("Redes sociales", "<ul class='lista'>"
                + estado("instagram", "Instagram", True, "@fundisenos_gye, en Zernio")
                + estado("facebook", "Facebook", True, "Fundiseños, en Zernio")
@@ -611,7 +603,7 @@ def pintar(d, ahora):
         f"<nav aria-label='Secciones'>{nav}</nav>", f"<main>{secciones}</main>",
         f"<script type='application/json' id='datos'>{datos}</script>", GUION,
         Path(__file__).with_name("asistente.html").read_text(encoding="utf-8"), TEMA,
-        f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)};window.PUENTE_URL={json.dumps(PUENTE_URL)}</script>",
+        f"<script>window.GMAIL_CLIENTE={json.dumps(GMAIL_CLIENTE)}</script>",
         Path(__file__).with_name("puente.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("bandeja.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
