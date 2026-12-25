@@ -649,6 +649,7 @@ def pintar(d, ahora):
         Path(__file__).with_name("cotizar.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("conta.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("estado.html").read_text(encoding="utf-8"),
+        Path(__file__).with_name("vistas.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora),
     ]
     css = CSS
@@ -668,7 +669,7 @@ GUION = r"""<script>
 (function(){
 var $=function(i){return document.getElementById(i)};
 var tabs=[].slice.call(document.querySelectorAll('.tab'));
-function ver(n){tabs.forEach(function(t){var si=t.dataset.v===n;t.classList.toggle('on',si);t.setAttribute('aria-selected',si)});window.scrollTo(0,0);
+window.ver=ver;function ver(n){if(window.alVer)window.alVer(n);tabs.forEach(function(t){var si=t.dataset.v===n;t.classList.toggle('on',si);t.setAttribute('aria-selected',si)});window.scrollTo(0,0);
 [].forEach.call(document.querySelectorAll('.vista'),function(v){v.hidden=v.id!=='v-'+n})}
 tabs.forEach(function(t){t.onclick=function(){ver(t.dataset.v)}});ver('Hoy');
 var hoja=$('hoja'),previo=null;
