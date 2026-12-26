@@ -740,7 +740,7 @@ async function iniciarLive(op){
 async function abrirLive(L,modelo){
   let tk;
   try{tk=await iaLlamar('ia_live_token',Object.assign({sistema:sistemaVoz(L.saluda),voz:vozLive()},modelo?{modelo:modelo}:{}))}
-  catch(e){if(_conv===L){iaHilo.push({texto:'⚠️ No pude abrir la voz en vivo: '+e.message});iaPintar();terminarLive()}return}
+  catch(e){if(_conv===L){iaHilo.push({texto:'⚠️ No pude abrir la voz en vivo: '+e.message});iaPintar();const auto=L.auto;terminarLive();if(auto)tarjetaVozEntrada('No pude abrir la voz en vivo. Tócame para intentarlo otra vez.')}return}
   if(_conv!==L)return;
   L.modelo=tk.modelo;
   const ws=new WebSocket(LIVE_WS(tk.version)+encodeURIComponent(tk.token));
@@ -1087,17 +1087,22 @@ function arranqueVoz(){
   iaAbrir();
   setTimeout(()=>{if(!_conv)iniciarLive({saluda:true,auto:true})},300);
 }
+// Si la conversación en vivo no puede arrancar sola, igual saluda en voz alta.
+function decirSaludo(){const voz=window.speechSynthesis;if(!voz)return;voz.cancel();
+  const u=new SpeechSynthesisUtterance('Hola'+(iaNombre()?', '+iaNombre():'')+'. ¿Quieres saber las novedades? Tócame y te las cuento.');
+  u.lang='es-US';voz.speak(u)}
 function tarjetaVozEntrada(motivo,reintento){
   const caja=document.getElementById('chatCuerpo');
   if(!caja){if(!reintento)setTimeout(()=>tarjetaVozEntrada(motivo,1),400);return}   /* el chat aún se está pintando */
   if(document.getElementById('vozEntrada'))return;
+  if(motivo)decirSaludo();
   const d=document.createElement('div');
   d.className='sug-hablar';d.id='vozEntrada';
   d.innerHTML='<span class="sh-orbe"></span><span><b>Hola'+(iaNombre()?', '+esc(iaNombre()):'')+'</b><br>'+
     '<span style="opacity:.75;font-size:12px">'+esc(motivo||'Tócame y te cuento cómo va el día.')+'</span></span>';
   const arrancar=e=>{
     if(e.type==='pointerdown'&&e.target.closest&&e.target.closest('#chat button,#chat input,#chat select')&&!d.contains(e.target))return quitar();
-    quitar();if(!d.isConnected||_conv)return;d.remove();iniciarLive({saluda:true})};
+    quitar();if(!d.isConnected||_conv)return;d.remove();window.speechSynthesis&&speechSynthesis.cancel();iniciarLive({saluda:true})};
   const quitar=()=>{document.removeEventListener('pointerdown',arrancar,true);document.removeEventListener('keydown',arrancar,true)};
   document.addEventListener('pointerdown',arrancar,true);document.addEventListener('keydown',arrancar,true);
   caja.appendChild(d);caja.scrollTop=caja.scrollHeight;
