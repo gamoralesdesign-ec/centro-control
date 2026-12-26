@@ -1393,12 +1393,12 @@ var MOTIVOS={datos:'PIN de administrador incorrecto',bloqueado:'Demasiados inten
 ia:'Esa llave de Gemini no parece completa','pin-debil':'Usa de 6 a 12 números, sin repetir uno solo ni seguidos',admin:'El administrador no se puede quitar','sin-roles':'Marca al menos un rol'};
 var cajas=[].slice.call(document.querySelectorAll('#ad-roles input'));
 $('ad-ia').value=localStorage.getItem('gk')||'';
-$('ad-ia-ok').onclick=function(){var v=$('ad-ia').value.trim();if(!v){$('ad-m').textContent='Pega la llave de Gemini';return}pedir({accion:'ia-guardar',llave:v},'Asistente activado para todos',function(){localStorage.setItem('gk',v)})};
-$('ad-ia-no').onclick=function(){if(confirm('¿Quitar el asistente para todos?'))pedir({accion:'ia-quitar'},'Llave eliminada',function(){localStorage.removeItem('gk');$('ad-ia').value=''})};
+$('ad-ia-ok').onclick=function(){var v=$('ad-ia').value.trim();if(!v){$('ad-m').textContent='Pega la llave de Gemini';return}pedir({accion:'ia-guardar',llave:v},'Asistente activado para todos',function(){localStorage.setItem('gk',v);$('sinllave').hidden=true;$('conllave').hidden=false})};
+$('ad-ia-no').onclick=function(){if(confirm('¿Quitar el asistente para todos?'))pedir({accion:'ia-quitar'},'Llave eliminada',function(){localStorage.removeItem('gk');$('ad-ia').value='';$('sinllave').hidden=false;$('conllave').hidden=true})};
 function pedir(extra,hecho,despues){var c={op:'acceso-admin',pin:$('ad-pin').value};for(var k in extra)c[k]=extra[k];
 if(!c.pin){$('ad-m').textContent='Escribe tu PIN';return}$('ad-m').textContent='Un momento…';
 fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){
-if(r.error){$('ad-m').textContent=MOTIVOS[r.error]||'No se pudo. Intenta otra vez.';return}pintar(r);$('ad-m').textContent=hecho||'';if(despues)despues(r)}).catch(function(){$('ad-m').textContent='Sin conexión. Intenta otra vez.'})}
+if(r.error){var porque=MOTIVOS[r.error]||'No se pudo. Intenta otra vez.';$('ad-m').textContent=porque;window.avisar&&avisar(porque,1);return}pintar(r);$('ad-m').textContent=hecho||'';if(hecho&&window.avisar)avisar(hecho);if(despues)despues(r)}).catch(function(){$('ad-m').textContent='Sin conexión. Intenta otra vez.'})}
 function boton(t,f){var x=document.createElement('button');x.type='button';x.className='sec';x.textContent=t;x.style.marginLeft='8px';x.onclick=f;return x}
 function pintar(r){$('ad-ia-estado').textContent=r.ia?'Activado.':'Sin activar.';GENTE=r.usuarios;JEFE=r.admin;$('ad-zona').hidden=false;var l=$('ad-lista');l.textContent='';r.usuarios.forEach(function(p){
 var li=document.createElement('li'),b=document.createElement('b');b.textContent=p.nombre;li.appendChild(b);
@@ -1428,18 +1428,19 @@ CUENTA = """<p class='g' id='yo-quien'></p>
 <script>(function(){var U=__ACCESO__,$=function(i){return document.getElementById(i)},yo={},k=(localStorage.getItem('pk')||'').split('|')[1]||'';
 try{yo=JSON.parse(localStorage.getItem('yo'))||{}}catch(e){}
 var NOMBRES={admin:'Administrador',ventas:'Ventas',marketing:'Marketing',contabilidad:'Contabilidad'};
+function dice(t,mal){$('yo-m').textContent=t;window.avisar&&avisar(t,mal)}
 function salir(){['cc','cp','pk','gk','yo'].forEach(function(x){localStorage.removeItem(x)});location.replace(location.pathname)}
 // sesión vencida: se vuelve a la pantalla de ingreso
 if(k.length>64){var vence=Number(decodeURIComponent(k.slice(0,-64).replace(/../g,'%$&')).split('|')[1]);if(vence&&vence<Date.now())return salir()}
 $('yo-quien').textContent=yo.usuario?(yo.usuario==='*'?'Entraste con la clave del panel':'Usuario: '+yo.usuario)+' · '+(yo.roles||[]).map(function(r){return NOMBRES[r]}).join(', '):'Cierra sesión y vuelve a ingresar para conectar el correo y las anotaciones.';
 $('yo-pin').hidden=!yo.usuario||yo.usuario==='*'||yo.usuario.indexOf('@')>0;
 $('yo-nombre').value=localStorage.getItem('nombre')||'';
-$('yo-nombre-ok').onclick=function(){var n=$('yo-nombre').value.trim().slice(0,30);if(!n){$('yo-m').textContent='Escribe tu nombre';return}localStorage.setItem('nombre',n);$('yo-m').textContent='Nombre guardado'};
-$('yo-nombre-no').onclick=function(){localStorage.removeItem('nombre');$('yo-nombre').value='';$('yo-m').textContent='Nombre eliminado'};
+$('yo-nombre-ok').onclick=function(){var n=$('yo-nombre').value.trim().slice(0,30);if(!n){$('yo-m').textContent='Escribe tu nombre';return}localStorage.setItem('nombre',n);dice('Nombre guardado')};
+$('yo-nombre-no').onclick=function(){localStorage.removeItem('nombre');$('yo-nombre').value='';dice('Nombre eliminado')};
 var MOTIVOS={datos:'El PIN actual no es correcto',bloqueado:'Demasiados intentos. Espera 15 minutos.','pin-debil':'Usa de 6 a 12 números, sin repetir uno solo ni seguidos',sesion:'Tu sesión venció. Cierra sesión y vuelve a entrar.'};
 $('yo-pin-ok').onclick=function(){var a=$('yo-actual').value,n=$('yo-nuevo').value;if(!a||!n){$('yo-m').textContent='Escribe el PIN actual y el nuevo';return}$('yo-m').textContent='Un momento…';
 fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'acceso-mi-pin',s:k,actual:a,nuevo:n}),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){
-$('yo-m').textContent=r.ok?'PIN cambiado':MOTIVOS[r.error]||'No se pudo. Intenta otra vez.';if(r.ok){$('yo-actual').value='';$('yo-nuevo').value=''}}).catch(function(){$('yo-m').textContent='Sin conexión. Intenta otra vez.'})};
+dice(r.ok?'PIN cambiado':MOTIVOS[r.error]||'No se pudo. Intenta otra vez.',!r.ok);if(r.ok){$('yo-actual').value='';$('yo-nuevo').value=''}}).catch(function(){$('yo-m').textContent='Sin conexión. Intenta otra vez.'})};
 $('yo-salir').onclick=salir})();</script>"""
 
 
