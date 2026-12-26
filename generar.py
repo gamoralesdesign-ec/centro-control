@@ -977,6 +977,7 @@ def pintar(d, ahora, roles=None):
     # lo eliminado desde el panel queda en la hoja, pero no se muestra ni se cuenta
     d = {**d, "Oportunidades": [o for o in d["Oportunidades"] if str(o.get("estado", "")).lower() != "eliminado"],
          "Seguimientos": [r for r in d["Seguimientos"] if str(r.get("estado", "")).lower() != "eliminado"],
+         "Movimientos": [r for r in d["Movimientos"] if str(r.get("estado", "")).lower() != "anulado"],
          "Contactos": [r for r in d["Contactos"] if not str(r.get("eliminado", "") or "").strip()]}
     seg = sorted((r for r in d["Seguimientos"] if r.get("estado", "").lower() == "pendiente"),
                  key=lambda r: r.get("prioridad", ""))
@@ -1605,5 +1606,6 @@ if __name__ == "__main__":
 # vistas.html: diseño de teléfono y computador.
 # Reconstrucción: llave de Zernio.
 # Reconstrucción: llave nueva de Zernio.
+
 
 
