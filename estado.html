@@ -17,14 +17,14 @@ var d=document.createElement('div'),b=document.createElement('b'),s=document.cre
 function fila(n,e,d){var f={n:n,e:e,d:d};filas.push(f);return f}
 var viejo=Date.now()-hecho>3*36e5;
 fila('Panel y hoja',viejo?'mal':'bien',(viejo?'Atrasado. ':'')+'Última lectura de la hoja: '+hora(hecho)+'. Se rehace cada hora.');
-var gm=fila('Correo y anotaciones',window.PUENTE?'':'mal',window.PUENTE?'Comprobando…':'Sin conectar en este equipo. Pega la llave en Ajustes.');
+var gm=fila('Correo y anotaciones',window.PUENTE?'':'mal',window.PUENTE?'Comprobando…':'Sin conectar. En Ajustes, cierra sesión y vuelve a entrar.');
 fila('Cotizaciones','manual','Se arman y envían desde la ficha. Anotarlas en la hoja requiere actualizar el puente.');
 fila('Publicaciones','manual','Las fechas y «Subido» salen de la hoja; no se leen de las redes.');
 fila('Métricas de redes','manual','Cargadas a mano; no entran solas.');
 fila('Respaldo en GitHub y Obsidian','mal','El respaldo automático todavía no existe.');
 pintar();
 function probar(){if(!window.PUENTE)return;window.PUENTE.gmail({ruta:'profile',metodo:'GET'}).then(function(r){if(!r||r.estado!==200)throw 0;gm.e='bien';gm.d='El correo respondió: '+hora(Date.now())+'.';pintar()})
-.catch(function(){gm.e='mal';gm.d='No respondió a las '+hora(Date.now())+'. Revisa la conexión o la llave en Ajustes.';pintar()})}
+.catch(function(){gm.e='mal';gm.d='No respondió a las '+hora(Date.now())+'. Revisa la conexión, o cierra sesión y vuelve a entrar.';pintar()})}
 probar();setInterval(function(){if(!document.hidden)probar()},60000);
 })();
 </script>
