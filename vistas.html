@@ -37,12 +37,17 @@ html[data-tema=oscuro] .chip.p2{background:#453A2B}
 html[data-tema=oscuro] .chip.p1,html[data-tema=oscuro] .avatar,html[data-tema=oscuro] .accion a{background:#35507A;color:#F5F2EA}
 html[data-tema=oscuro] tr[data-d]:hover{background:#22304A}
 }
+ul.plan{list-style:none;padding:0;margin:0}ul.plan li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(164,130,94,.3)}
+ul.plan li span{display:block;min-width:0}ul.plan small{display:block;opacity:.75}ul.plan small.cuando{font-weight:700;opacity:1;color:#A4825E}
+ul.plan .fecha{flex:0 0 56px;text-align:center}ul.plan .fecha b{display:block;font-size:22px}ul.plan li.pasada{opacity:.45}
+ul.plan svg,ul.plan img{vertical-align:middle;max-width:16px;max-height:16px}
+#v-Plan summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
 </style>
 <script>
 (function(){
 var VISTAS={comercial:['Comercial',['Hoy','Mensajes','Embudo','Ventas']],
 contable:['Contable',['Hoy','Caja','Compras','Inventario']],
-marketing:['Marketing y CRM',['Hoy','WhatsApp','Redes','Mejoras']]};
+marketing:['Marketing y CRM',['Hoy','Plan','WhatsApp','Redes','Mejoras']]};
 var ICONO={comercial:'<path d="M4 8h16l-1 12H5zM9 8V6a3 3 0 0 1 6 0v2"/>',contable:'<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',marketing:'<path d="M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6"/>'};
 var nav=document.querySelector('nav'),caja=document.createElement('div'),actual='comercial',botones={};
 // Con roles, el panel trae solo algunas pestañas: cada vista se queda con las suyas.
