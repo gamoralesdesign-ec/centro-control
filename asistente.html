@@ -646,7 +646,7 @@ function saludoHora(){const h=new Date().getHours();
 function sistemaVoz(saluda){
   const ultimo=iaHilo.slice(-8).filter(m=>m.texto)
     .map(m=>((m.yo||m.rol==='yo')?'YO: ':'TÚ RESPONDISTE: ')+m.texto).join('\n');
-  return IA_SISTEMA+
+  return IA_SISTEMA+quienHabla()+
     '\n\nESTÁS HABLANDO EN VOZ, EN VIVO: habla en español de Ecuador, natural y cercano, en frases '+
     'cortas; nada de listas, títulos, emojis ni enlaces, y NADA de bloques de tabla o gráfico: no se '+
     'ven, se escuchan. Los datos de la operación sí los consultas igual y das el número hablado, '+
@@ -659,7 +659,7 @@ function sistemaVoz(saluda){
     'antes buscarlo en las consultas que tenés.'+
     (saluda?('\n\nARRANQUE: acaban de abrir el centro de control'+saludoHora()+
       '. Hablá vos primero, como el asistente que lo estaba esperando, y en este orden: 1) saludá '+
-      '(sin nombre: no sabés quién es), 2) decí que estás para las ventas y pendientes de Fundiseños, 3) recién ahí '+
+      (iaNombre()?('por su nombre, '+iaNombre()):'sin nombre: no sabés quién es')+', 2) decí que estás para las ventas y pendientes de Fundiseños, 3) recién ahí '+
       'ofrecé contarle cómo va el día. Tres frases cortas como mucho, sin datos todavía. No uses '+
       'siempre la misma fórmula. Si te dice que sí, usá la consulta "novedades", arrancá por lo que '+
       'pide acción y terminá proponiendo qué hacer hoy.'):'')+
@@ -883,6 +883,9 @@ const IA_SISTEMA='Eres el asistente de Fundiseños, taller de Guayaquil (Colinas
   'una línea de lectura (qué se ve y qué harías), y no repitas en texto los números que ya están dibujados.';
 
 let iaHilo=[], iaOcupado=false, iaLeer=false, iaModelo='';
+/* el nombre sale del usuario con el que se entró, o de Ajustes; vive solo en el equipo */
+function iaNombre(){try{return localStorage.getItem('nombre')||''}catch(e){return ''}}
+function quienHabla(){const n=iaNombre();return n?(' Quien te habla se llama '+n+'; llámale por su nombre de forma natural, sin repetirlo en cada frase.'):''}
 
 function iaAbrir(){
   const c=document.getElementById('chat');
@@ -989,7 +992,7 @@ async function iaPreguntar(texto){
     const r=await fetch(IA_API,{method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({op:'preguntar',pin:window.PX_PIN||'',dispositivo:iaDispositivo(),
-                           sistema:IA_SISTEMA,prompt:q})});
+                           sistema:IA_SISTEMA+quienHabla(),prompt:q})});
     const j=await r.json().catch(()=>null);
     iaHilo.pop();
     if(!j||!j.ok){
@@ -1088,7 +1091,7 @@ function tarjetaVozEntrada(motivo,reintento){
   if(document.getElementById('vozEntrada'))return;
   const d=document.createElement('div');
   d.className='sug-hablar';d.id='vozEntrada';
-  d.innerHTML='<span class="sh-orbe"></span><span><b>Hola</b><br>'+
+  d.innerHTML='<span class="sh-orbe"></span><span><b>Hola'+(iaNombre()?', '+esc(iaNombre()):'')+'</b><br>'+
     '<span style="opacity:.75;font-size:12px">'+esc(motivo||'Tócame y te cuento cómo va el día.')+'</span></span>';
   d.onclick=()=>{d.remove();iniciarLive({saluda:true})};
   caja.appendChild(d);caja.scrollTop=caja.scrollHeight;
