@@ -44,9 +44,9 @@ document.body.classList.add('puente');
 
 var aviso;
 function decir(t){var n=$('tostada');n.textContent=t;n.hidden=false;clearTimeout(aviso);aviso=setTimeout(function(){n.hidden=true},5000)}
-function anotar(datos,boton,hecho){boton&&(boton.style.pointerEvents='none');decir('Anotando…');datos.op='anotar';
-enviar(datos).then(function(){decir('Anotado en la hoja. Las cifras se recalculan en la próxima hora.');hecho&&hecho()})
-.catch(function(e){boton&&(boton.style.pointerEvents='');decir('No se anotó: '+e.message)})}
+function anotar(datos,boton,hecho,mal){boton&&(boton.style.pointerEvents='none');decir('Anotando…');datos.op='anotar';
+enviar(datos).then(function(){decir('Anotado en la hoja. Las cifras se recalculan en la próxima hora.');if(datos.que==='etapa')recordar(datos);hecho&&hecho()})
+.catch(function(e){boton&&(boton.style.pointerEvents='');decir('No se anotó: '+e.message);mal&&mal()})}
 
 function formulario(tipo){var venta=tipo==='venta',canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Sitio web','Biolink Instagram','Radio','Referido','Otro'];
 function fichas(nombre,titulo,opciones){return'<fieldset class="fichas"><legend>'+titulo+'</legend>'+opciones.map(function(c,i){return'<label><input type="radio" name="'+nombre+'" value="'+c+'"'+(i?'':' checked')+'><span>'+c+'</span></label>'}).join('')+'</fieldset>'}
@@ -70,14 +70,61 @@ function formPaso(d){abrirFicha('<h2>Próximo paso</h2><form class="anota-f"><fi
 var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),nota=$('p-nota').value.trim(),datos=quien(d);
 datos.que='paso';datos.accion=f.querySelector('[name=p-que]:checked').value+(nota?': '+nota:'');datos.fecha=$('p-fecha').value;
 anotar(datos,b,function(){b.textContent='✓ Anotado'})}}
-function formEtapa(d){abrirFicha('<h2>Mover etapa</h2><form class="anota-f"><fieldset class="fichas"><legend>Pasa a</legend>'
+function formEtapa(d,etapa){abrirFicha('<h2>Mover etapa</h2><form class="anota-f"><fieldset class="fichas"><legend>Pasa a</legend>'
 +[['consulta','Consulta'],['cotizado','Cotizado'],['ganado','Ganado'],['perdido','Perdido']].map(function(c,i){return'<label><input type="radio" name="m-etapa" value="'+c[0]+'"'+(i===1?' checked':'')+'><span>'+c[1]+'</span></label>'}).join('')
 +'</fieldset><div id="m-monto-c"><label for="m-monto">Monto (USD)</label><input id="m-monto" type="number" inputmode="decimal" min="1" step="0.01" required></div>'
 +'<div id="m-razon-c" hidden><label for="m-razon">Por qué se perdió (opcional)</label><input id="m-razon" maxlength="120"></div><button type="submit">Guardar</button></form>');
 var f=$('ficha').querySelector('form');function elegida(){return f.querySelector('[name=m-etapa]:checked').value}
-f.onchange=function(){var v=elegida(),con=v==='cotizado'||v==='ganado';$('m-monto-c').hidden=!con;$('m-monto').required=con;$('m-razon-c').hidden=v!=='perdido'};
+if(etapa)f.querySelector('[value='+etapa+']').checked=true;
+f.onchange=function(){var v=elegida(),con=v==='cotizado'||v==='ganado';$('m-monto-c').hidden=!con;$('m-monto').required=con;$('m-razon-c').hidden=v!=='perdido'};f.onchange();
 f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),datos=quien(d);datos.que='etapa';datos.etapa=elegida();datos.monto=$('m-monto').value;datos.razon=$('m-razon').value;
 anotar(datos,b,function(){b.textContent='✓ Anotado'})}}
+
+// Tablero del embudo. La página se rehace cada hora: hasta entonces se recuerdan los movimientos de este equipo.
+function clave(d){return d.de==='op'||d.tipo==='op'?'op|'+d.id:'seg|'+d.nombre+'|'+d.motivo}
+function mover(k,etapa,monto){var t=[].filter.call(document.querySelectorAll('.trato'),function(x){return clave(x.dataset)===k})[0];if(!t)return;
+var col=document.querySelector('.col[data-col="'+etapa+'"]');if(!col)return;
+if(monto){t.dataset.monto=monto;t.querySelector('.valor').textContent='USD '+Math.round(monto).toLocaleString('en-US')}
+if(etapa==='ganado'||etapa==='perdido'){var c=t.querySelector('.pie .chip');c&&c.remove();if(t.dataset.de==='seg')t.dataset.cerrado='1'}
+col.querySelector('ul').prepend(t);contar()}
+function contar(){[].forEach.call(document.querySelectorAll('.col'),function(c){var ts=c.querySelectorAll('.trato'),s=0;
+[].forEach.call(ts,function(t){s+=Number(t.dataset.monto)||0});c.querySelector('.cuantos').textContent=ts.length;c.querySelector('.total').textContent='USD '+Math.round(s).toLocaleString('en-US')})}
+function movidos(){try{return JSON.parse(localStorage.getItem('mv'))||[]}catch(e){return[]}}
+var sis=$('estado-sis'),hecha=sis?Date.parse(sis.dataset.hecho.slice(0,19)+'-05:00'):0;
+function recordar(d){var k=clave(d),m={k:k,e:d.etapa,m:d.etapa==='cotizado'||d.etapa==='ganado'?Number(d.monto):0,t:Date.now()};
+localStorage.setItem('mv',JSON.stringify(movidos().filter(function(x){return x.k!==k}).concat(m)));mover(m.k,m.e,m.m)}
+var vigentes=movidos().filter(function(x){return x.t>hecha});localStorage.setItem('mv',JSON.stringify(vigentes));vigentes.forEach(function(x){mover(x.k,x.e,x.m)});
+
+var arr=null,recien=0;
+function empezar(t,x,y){if(t.dataset.cerrado)return null;return{t:t,x:x,y:y,activo:false,f:null,col:null}}
+function levantar(x,y){var t=arr.t,r=t.getBoundingClientRect(),f=t.cloneNode(true);arr.activo=true;arr.dx=arr.x-r.left;arr.dy=arr.y-r.top;
+f.classList.add('fantasma');f.style.width=r.width+'px';f.style.margin='0';document.body.appendChild(f);arr.f=f;t.classList.add('origen-arrastre');
+t.closest('.tablero').classList.add('arrastrando');navigator.vibrate&&navigator.vibrate(20);seguir(x,y)}
+function seguir(x,y){arr.f.style.left=(x-arr.dx)+'px';arr.f.style.top=(y-arr.dy)+'px';
+var tab=arr.t.closest('.tablero'),r=tab.getBoundingClientRect();if(x>r.right-36)tab.scrollLeft+=14;else if(x<r.left+36)tab.scrollLeft-=14;
+if(y>innerHeight-60)scrollBy(0,12);else if(y<80)scrollBy(0,-12);
+var el=document.elementFromPoint(x,y),col=el&&el.closest('.col');
+if(col!==arr.col){arr.col&&arr.col.classList.remove('encima');arr.col=col;col&&col.classList.add('encima')}}
+function soltar(cancelado){if(!arr)return;var a=arr;arr=null;clearTimeout(a.espera);if(!a.activo)return;recien=Date.now();
+a.f.remove();a.t.classList.remove('origen-arrastre');a.t.closest('.tablero').classList.remove('arrastrando');a.col&&a.col.classList.remove('encima');
+if(cancelado||!a.col||a.col===a.t.closest('.col'))return;
+var etapa=a.col.dataset.col,d=a.t.dataset;if(etapa==='por responder')return decir('A «Por responder» no se puede regresar.');
+if(etapa!=='consulta')return formEtapa(d,etapa);
+var antes=a.t.closest('.col'),k=clave(d),datos=quien(d);datos.que='etapa';datos.etapa=etapa;a.col.querySelector('ul').prepend(a.t);contar();
+anotar(datos,null,null,function(){antes.querySelector('ul').prepend(a.t);contar()})}
+document.addEventListener('touchstart',function(e){var t=e.target.closest('.trato');if(!t||e.touches.length>1)return soltar(true);
+var p=e.touches[0];arr=empezar(t,p.clientX,p.clientY);if(arr)arr.espera=setTimeout(function(){arr&&levantar(arr.x,arr.y)},300)},{passive:true});
+document.addEventListener('touchmove',function(e){if(!arr)return;var p=e.touches[0];
+if(arr.activo){e.preventDefault();return seguir(p.clientX,p.clientY)}
+if(Math.hypot(p.clientX-arr.x,p.clientY-arr.y)>8){clearTimeout(arr.espera);arr=null}},{passive:false});
+document.addEventListener('touchend',function(e){if(arr&&arr.activo)e.preventDefault();soltar(false)});
+document.addEventListener('touchcancel',function(){soltar(true)});
+document.addEventListener('mousedown',function(e){var t=e.target.closest('.trato');if(t&&!e.button)arr=empezar(t,e.clientX,e.clientY)});
+document.addEventListener('mousemove',function(e){if(!arr)return;if(!arr.activo){if(Math.hypot(e.clientX-arr.x,e.clientY-arr.y)<6)return;levantar(e.clientX,e.clientY)}e.preventDefault();seguir(e.clientX,e.clientY)});
+document.addEventListener('mouseup',function(){soltar(false)});
+document.addEventListener('contextmenu',function(e){if(e.target.closest('.trato'))e.preventDefault()});
+// El clic que llega justo después de soltar no debe abrir la ficha.
+window.addEventListener('click',function(e){if(Date.now()-recien<400&&e.target.closest('.tablero')){e.stopPropagation();e.preventDefault()}},true);
 
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
