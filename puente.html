@@ -155,11 +155,48 @@ $('c-copiar').onclick=function(){navigator.clipboard.writeText($('c-msg').value)
 $('c-wa').onclick=function(){window.open('https://wa.me/'+telWa(tel)+'?text='+encodeURIComponent($('c-msg').value),'_blank','noopener')};
 c.scrollIntoView({block:'nearest'})}
 
+// Editar y eliminar clientes, consultas y ventas. Eliminar marca la fila; no la borra de la hoja.
+var ultima='';
+document.addEventListener('click',function(e){var x=e.target.closest('[data-d]');if(x)ultima=x.dataset.d},true);
+(function(){var yo={};try{yo=JSON.parse(localStorage.getItem('yo'))||{}}catch(x){}
+if(yo.roles&&yo.roles.indexOf('admin')<0&&yo.roles.indexOf('ventas')<0){var st=document.createElement('style');st.textContent='[data-anota=editar],[data-anota=eliminar]{display:none!important}';document.head.appendChild(st)}})();
+function cerrarFicha(){var x=$('hoja').querySelector('.cerrar');if(!$('hoja').hidden&&x)x.click()}
+function referencia(d){return{tipo:d.de,nombre:d.nombre||'',motivo:d.motivo||'',id:d.id||'',telefono:d.telefono||''}}
+function campo(id,titulo,valor,extra){var n=document.createElement('input');n.setAttribute('value',valor||'');
+return'<label for="'+id+'">'+titulo+'</label><input id="'+id+'" value="'+n.getAttribute('value').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'" '+(extra||'')+'>'}
+function formEditar(d){var canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Sitio web','Biolink Instagram','Radio','Referido','Otro'];
+function lista(id,titulo,actual){var todos=canales.indexOf(actual)<0&&actual?[actual].concat(canales):canales;
+return'<label for="'+id+'">'+titulo+'</label><select id="'+id+'">'+todos.map(function(c){return'<option'+(c===actual?' selected':'')+'>'+c.replace(/</g,'&lt;')+'</option>'}).join('')+'</select>'}
+var h,mapa;
+if(d.de==='seg'){h=campo('e-nombre','Nombre',d.nombre,'maxlength="80" required')+campo('e-motivo','Qué falta',d.motivo,'maxlength="160" required')+lista('e-canal','Canal',d.canal)+campo('e-prioridad','Prioridad (1 es la más alta)',d.prioridad,'inputmode="numeric" maxlength="2"');
+mapa={nombre:'e-nombre',motivo:'e-motivo',canal:'e-canal',prioridad:'e-prioridad'}}
+else if(d.de==='cli'){h=campo('e-nombre','Nombre',d.nombre,'maxlength="80" required')+campo('e-telefono','Teléfono',d.telefono,'inputmode="tel" maxlength="20"')+campo('e-correo','Correo',d.correo,'type="email" maxlength="120"')+campo('e-trabajo','Último trabajo',d.trabajo,'maxlength="120"');
+mapa={nombre:'e-nombre',telefono:'e-telefono',correo:'e-correo',ultimo_trabajo:'e-trabajo'}}
+else{h=campo('e-nombre','Nombre',d.nombre,'maxlength="80"')+lista('e-canal','Llegó por',d.canal)+campo('e-servicio','Trabajo',d.servicio,'maxlength="80"')+campo('e-ciudad','Ciudad',d.ciudad,'maxlength="40"');
+mapa={nombre:'e-nombre',canal_origen:'e-canal',servicio:'e-servicio',ciudad:'e-ciudad'};
+if(d.cotizado){h+=campo('e-cotizado','Monto cotizado (USD)',d.cotizado,'type="number" inputmode="decimal" min="1" step="0.01"');mapa.monto_cotizado_usd='e-cotizado'}
+if(d.estado==='ganado'){h+=campo('e-contratado','Monto contratado (USD)',d.contratado,'type="number" inputmode="decimal" min="1" step="0.01"');mapa.monto_contratado_usd='e-contratado'}}
+var origen=ultima;
+abrirFicha('<h2>Editar</h2><form class="anota-f">'+h+'<button type="submit">Guardar cambios</button></form>');
+var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),nuevo={};
+Object.keys(mapa).forEach(function(k){nuevo[k]=$(mapa[k]).value.trim()});
+var datos=referencia(d);datos.que='editar';datos.nuevo=nuevo;
+anotar(datos,b,function(){recordarCambio(origen,d,nuevo);cerrarFicha()})}}
+// La página se rehace cada hora: mientras tanto, la ficha guarda lo nuevo para poder volver a editarlo.
+function recordarCambio(origen,d,nuevo){var t=origen&&$(origen);if(!t)return;
+var nombres={canal_origen:'canal',ultimo_trabajo:'trabajo',monto_cotizado_usd:'cotizado',monto_contratado_usd:'contratado'};
+[].forEach.call((t.content||t).querySelectorAll('[data-anota]'),function(a){Object.keys(nuevo).forEach(function(k){var n=nombres[k]||k;if(a.dataset[n]!==undefined)a.dataset[n]=nuevo[k]})})}
+function eliminar(d){if(!confirm('¿Eliminar '+(d.nombre||'este registro')+'? Deja de verse en el panel; la fila queda guardada en la hoja.'))return;
+var origen=ultima,datos=referencia(d);datos.que='eliminar';
+anotar(datos,null,function(){cerrarFicha();if(origen)[].forEach.call(document.querySelectorAll('[data-d="'+origen+'"]'),function(x){x.remove()})})}
+
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
 if(d.anota==='cobro')return formCobro(d);
 if(d.anota==='paso')return formPaso(d);
 if(d.anota==='etapa')return formEtapa(d);
+if(d.anota==='editar')return formEditar(d);
+if(d.anota==='eliminar')return eliminar(d);
 var datos=d.anota==='seguimiento'?{que:'seguimiento',nombre:d.nombre,motivo:d.motivo}:{que:'subido',red:d.red,fecha:d.fecha,tema:d.tema};
 anotar(datos,a,function(){a.textContent='✓ Anotado'})});
 })();
