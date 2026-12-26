@@ -17,7 +17,7 @@ HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
 # Programa que valida el ingreso con Google o PIN. Es público: sin usuario válido no entrega nada.
 ACCESO_URL = "https://script.google.com/macros/s/AKfycbyT9oukjxkqjHjx58Qc-Sjb2_mMU6x1feALVLXlzdsuvqWNfq3ba3GUinSQhphNKOgP/exec"
 # La pestaña «Correo» la llena cada hora (sin el texto) el programa de operacion/nube/correo.
-PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas", "Facturas", "Ordenes", "Movimientos", "Publicaciones"]
+PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas", "Facturas", "Ordenes", "Movimientos", "Publicaciones", "Plan"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
 SAL = bytes.fromhex("95f0b9d0dbc6987e380de763924dfccf")
 VUELTAS = 600000
@@ -105,6 +105,7 @@ ICONOS = {
     "Correo": '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
     "Caja": '<path d="M3 7h18v12H3zM3 7l2-3h12l2 3M16 13h2"/>',
     "Compras": '<path d="M4 5h2l2 11h10l2-8H7"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>',
+    "Plan": '<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M8.5 14h3M8.5 17h7"/>',
     "Inventario": '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>',
     "Mejoras": '<path d="M9 6h11M9 12h11M9 18h11M3.500 6l1 1 2-2M3.500 12l1 1 2-2M3.500 18l1 1 2-2"/>',
 }
@@ -951,8 +952,8 @@ def enlaces_origen():
 ROLES = {
     "contabilidad": {"vistas": ["Ventas", "Caja", "Compras", "Inventario"],
                      "datos": ["Facturas", "Ordenes", "Movimientos", "Oportunidades", "Metas"]},
-    "marketing": {"vistas": ["Redes", "WhatsApp", "Mensajes"],
-                  "datos": ["Redes", "Programadas", "Destacado", "Publicaciones", "Consultas", "Seguimientos", "Contactos", "Oportunidades"]},
+    "marketing": {"vistas": ["Plan", "Redes", "WhatsApp", "Mensajes"],
+                  "datos": ["Plan", "Redes", "Programadas", "Destacado", "Publicaciones", "Consultas", "Seguimientos", "Contactos", "Oportunidades"]},
     "ventas": {"vistas": ["Hoy", "Mensajes", "Embudo", "Ventas", "WhatsApp", "Correo"],
                "datos": ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Correo", "Metas", "Consultas", "Facturas", "Ordenes"]},
 }
@@ -966,6 +967,66 @@ def combinaciones():
 def clave_de_rol(clave, roles):
     """La misma cuenta que hace Acceso.gs: con la clave de un rol no se llega a la clave completa."""
     return base64.b64encode(hmac.new(clave.encode(), ("rol:" + ",".join(roles)).encode(), hashlib.sha256).digest()).decode()
+
+
+DIAS = "lun mar mié jue vie sáb dom".split()
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+
+
+def dia_plan(r):
+    v = str(r.get("cuando", "")).strip()
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", v)  # la hoja puede mostrar la fecha como 28/12/2026
+    try:
+        return dt.date(int(m[3]), int(m[2]), int(m[1])) if m else dt.date.fromisoformat(v[:10])
+    except ValueError:
+        return None
+
+
+def pieza_plan(r, hoy):
+    """Una publicación del calendario."""
+    f = dia_plan(r)
+    canal = str(r.get("canal", ""))
+    return (f"<li{' class=pasada' if f < hoy else ''}><span class='fecha'><b>{f.day}</b><small>{DIAS[f.weekday()]} · {MESES[f.month - 1][:3]}</small></span>"
+            f"<span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small><small>{logos_de(canal)} {e(canal)}</small></span></li>")
+
+
+def plan_marketing(filas, hoy):
+    """La planificación que está en la pestaña «Plan» de la hoja."""
+    if not filas:
+        return ["<h2 class='titulo'>Plan de marketing</h2><p class='g'>Todavía no hay plan cargado en la hoja.</p>"]
+    secciones = {}
+    for r in filas:
+        secciones.setdefault(str(r.get("seccion", "")).strip(), []).append(r)
+
+    def lista(nombre):
+        return "<ul class='plan'>" + "".join(
+            f"<li><span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small>"
+            + (f"<small class='cuando'>{e(r.get('cuando', ''))}</small>" if r.get("cuando") else "")
+            + "</span></li>" for r in secciones[nombre]) + "</ul>"
+
+    piezas = sorted((r for r in secciones.get("Calendario", []) if dia_plan(r)), key=dia_plan)
+    meses = {}
+    for r in piezas:
+        meses.setdefault((dia_plan(r).year, dia_plan(r).month), []).append(r)
+    vigente = next(((dia_plan(r).year, dia_plan(r).month) for r in piezas if dia_plan(r) >= hoy), None)
+    calendario = "".join(
+        f"<details{' open' if m == vigente else ''}><summary>{MESES[m[1] - 1].capitalize()} {m[0]} · {len(v)} publicaciones</summary>"
+        f"<ul class='plan'>{''.join(pieza_plan(r, hoy) for r in v)}</ul></details>" for m, v in meses.items())
+    salida = ["<h2 class='titulo'>Plan de marketing</h2>"]
+    if "Objetivo" in secciones:
+        salida.append(bloque("Objetivo", lista("Objetivo")))
+    if calendario:
+        salida.append(bloque("Calendario de publicaciones", calendario))
+    salida += [bloque(e(n), lista(n)) for n in secciones if n not in ("Objetivo", "Calendario")]
+    return salida
+
+
+def proximas_del_plan(filas, hoy):
+    piezas = sorted((r for r in filas if r.get("seccion") == "Calendario" and dia_plan(r) and dia_plan(r) >= hoy), key=dia_plan)[:3]
+    if not piezas:
+        return ""
+    return bloque("Lo que viene en el plan", f"<ul class='plan'>{''.join(pieza_plan(r, hoy) for r in piezas)}</ul>"
+                  "<p><a href='#' data-ir='Plan'>Ver el plan completo</a></p>")
 
 
 def pintar(d, ahora, roles=None):
@@ -1110,6 +1171,7 @@ def pintar(d, ahora, roles=None):
     mensajes += "<p><a href='#' data-ir='Mensajes'>Ver todos los mensajes</a></p>"
     panel = ("<div class='panel'>"
              + de_modo(bloque(titulo_correo, correos), "comercial")
+             + de_modo(proximas_del_plan(d["Plan"], ahora.date()), "marketing")
              + de_modo(ultimas_redes, "marketing")
              + de_modo(bloque("Publicaciones de hoy", publicaciones_de_hoy(d["Programadas"], ahora)), "marketing")
              + de_modo(bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"])), "marketing")
@@ -1139,6 +1201,7 @@ def pintar(d, ahora, roles=None):
                 [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), e(r.get("proxima_accion", "")),
                   whatsapp(r.get("telefono", ""))] for r in antiguos], ids=ids_antiguos)),
         ],
+        "Plan": plan_marketing(d["Plan"], ahora.date()),
         "Redes": [
             redes_tarjetas(d["Redes"]),
             ultimas_redes,
@@ -1177,7 +1240,7 @@ def pintar(d, ahora, roles=None):
     vistas["Hoy"].insert(1, de_modo(bloque("Acciones de hoy", acciones_de_hoy(seg, ids_seg, ops, ahora.date())), "comercial"))
     vistas["Mensajes"] = [bandeja_mensajes(seg, ids_seg, ahora.date())]
     vistas["Embudo"] = [embudo_ventas(seg, ids_seg, ops, ahora.date())]
-    orden = ["Hoy", "Mensajes", "Embudo", "Ventas", "WhatsApp", "Redes", "Correo", "Caja", "Compras", "Inventario", "Mejoras"]
+    orden = ["Hoy", "Mensajes", "Embudo", "Ventas", "WhatsApp", "Plan", "Redes", "Correo", "Caja", "Compras", "Inventario", "Mejoras"]
     vistas = {k: vistas[k] for k in orden}
     con_correo = bool(d["Correo"])
 
