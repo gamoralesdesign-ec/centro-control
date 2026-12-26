@@ -62,7 +62,7 @@ CSS += (
     ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
     ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
     ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
-    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.resp{margin:14px 0}.resp label{display:block;font-weight:700}.resp textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}.resp div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.resp button{min-height:42px;margin:0}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
+    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filtros button{min-height:40px;margin:0;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--papel);color:inherit;font:inherit;cursor:pointer}.filtros button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}.filtros.etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.filtros.etapas button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:8px 2px;line-height:1.25}.filtros.etapas b{font-size:20px}.filtros.etapas span{font-size:11px}.filtros.etapas small{color:inherit;opacity:.75;font-size:10px}.lista li[hidden]{display:none}.chip.tarde{background:#F6DCD5;color:#8A2D17}.resp{margin:14px 0}.resp label{display:block;font-weight:700}.resp textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}.resp div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.resp button{min-height:42px;margin:0}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
@@ -93,6 +93,8 @@ LOGOS = {
 ICONOS = {
     "Ajustes": '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     "Hoy": '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+    "Mensajes": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    "Embudo": '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
     "Ventas": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     "Redes": '<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="18" cy="18" r="2.500"/><path d="M8.300 11l7.4-4M8.3 13l7.4 4"/>',
     "WhatsApp": '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.700z"/>',
@@ -184,6 +186,74 @@ def sugerir(nombre, motivo, fecha, hoy):
         viejo = False
     antes = "Hace un tiempo conversamos y quiero retomar su consulta, ¿sigue pendiente? " if viejo else ""
     return f"Hola {primero}, le saluda Fundiseños. {antes}{cuerpo}"
+
+
+def espera(fecha, hoy):
+    """Cuánto lleva esperando; en rojo pasada una semana."""
+    try:
+        n = (hoy - dt.date.fromisoformat(str(fecha)[:10])).days
+    except ValueError:
+        return ""
+    return f"<span class='chip{' tarde' if n > 7 else ''}'>{'hoy' if n <= 0 else f'hace {n} d'}</span>"
+
+
+def antiguedad(r):
+    return (str(r.get("prioridad", "") or "9"), str(r.get("fecha", "") or "9999"))
+
+
+def bandeja_mensajes(seg, ids, hoy):
+    """Una sola bandeja para todos los canales: primero lo prioritario y lo que más espera."""
+    if not seg:
+        return bloque("Por responder", "<p class='g'>No hay mensajes por responder.</p>")
+    canales = Counter(r.get("canal", "") or "Sin dato" for r in seg)
+    filtros = [("", "Todos", len(seg))] + [(c, c, n) for c, n in canales.most_common()]
+    chips = "<div class='filtros'>" + "".join(
+        f"<button type='button' data-filtro='{e(v)}' aria-pressed='{'true' if not v else 'false'}'>{e(t)} <b>{n}</b></button>" for v, t, n in filtros) + "</div>"
+    filas = "".join(
+        f"<li {toca(i)} data-canal='{e(r.get('canal', '') or 'Sin dato')}'>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b> "
+        f"{espera(r.get('fecha', ''), hoy)}<br><small>{e(r.get('motivo', ''))}</small></li>"
+        for r, i in sorted(zip(seg, ids), key=lambda x: antiguedad(x[0])))
+    return chips + bloque("Por responder", f"<ul class='lista'>{filas}</ul><p class='g'>Toca un nombre: verás la respuesta recomendada.</p>")
+
+
+def embudo_ventas(seg, ids, ops, hoy):
+    """Etapas de la venta: personas en seguimiento y consultas anotadas en el panel."""
+    etapas = {"Por responder": [], "Consulta": [], "Cotizado": [], "Ganado": [], "Perdido": []}
+    montos = dict.fromkeys(etapas, 0.0)
+
+    def tarjeta(etapa, n, canal, titulo, pie, fecha, monto=0.0):
+        montos[etapa] += monto
+        valor = f" · <b>USD {monto:,.0f}</b>" if monto else ""
+        etapas[etapa].append(f"<li {toca(n)}>{logos_de(canal)} <b>{e(titulo)}</b> {espera(fecha, hoy) if etapa not in ('Ganado', 'Perdido') else ''}"
+                             f"<br><small>{e(pie)}{valor}</small></li>")
+
+    for r, i in sorted(zip(seg, ids), key=lambda x: antiguedad(x[0])):
+        cotizado = any(p in str(r.get("motivo", "")).lower() for p in ("presupuesto", "cotizaci", "proforma"))
+        tarjeta("Cotizado" if cotizado else "Por responder", i, r.get("canal", ""), r.get("nombre", ""), r.get("motivo", ""), r.get("fecha", ""))
+    for o in reversed(ops):
+        estado = str(o.get("estado", "")).lower()
+        ganado = es_venta(o) or estado == "ganado"
+        etapa = "Ganado" if ganado else "Perdido" if estado == "perdido" else "Cotizado" if o.get("fecha_cotizacion") else "Consulta"
+        monto = numero(o.get("monto_contratado_usd")) if ganado else numero(o.get("monto_cotizado_usd"))
+        titulo = " · ".join(x for x in (str(o.get("servicio", "")), str(o.get("ciudad", ""))) if x) or "Consulta sin detalle"
+        canal, fecha = str(o.get("canal_origen", "")), o.get("fecha_cotizacion") or o.get("fecha_primer_contacto", "")
+        n = detalle(titulo, [("Etapa", etapa), ("Canal", canal), ("Primer contacto", o.get("fecha_primer_contacto", "")),
+                             ("Cotizado el", o.get("fecha_cotizacion", "")), ("Monto USD", f"{monto:,.2f}" if monto else ""),
+                             ("Origen", o.get("fuente_atribucion", ""))],
+                    "" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", canal=canal))
+        tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha, monto)
+
+    if not etapas["Perdido"]:
+        etapas.pop("Perdido")
+    primera = next((k for k, v in etapas.items() if v), "Por responder")
+    chips = "<div class='filtros etapas'>" + "".join(
+        f"<button type='button' data-etapa='{i}' aria-pressed='{'true' if k == primera else 'false'}'><b>{len(v)}</b><span>{k}</span>"
+        f"<small>{f'USD {montos[k]:,.0f}' if montos[k] else '&nbsp;'}</small></button>" for i, (k, v) in enumerate(etapas.items())) + "</div>"
+    listas = "".join(
+        f"<div data-lista='{i}'{'' if k == primera else ' hidden'}>"
+        + bloque(k, f"<ul class='lista'>{''.join(v)}</ul>" if v else "<p class='g'>Nada en esta etapa.</p>") + "</div>"
+        for i, (k, v) in enumerate(etapas.items()))
+    return chips + listas
 
 
 def caja_respuesta(texto, motivo, tel="", por_whatsapp=False):
@@ -636,7 +706,7 @@ def hoy_por_vista(d, ops, mes, meta_mes, n_seg, n_antiguos, n_wa):
     comercial = kpis_hoy("Ventas hoy", [
         ("vendido este mes", monto(vendido), "Ventas"), ("de la meta", f"{100 * vendido / meta_mes:.0f}%" if meta_mes else "—", "Ventas"),
         ("ventas", len(ventas), "Ventas"), ("ticket promedio", monto(vendido / len(ventas)) if ventas else "—", "Ventas"),
-        ("cotizaciones del mes", len(de_mes(ops, "fecha_cotizacion")), "Ventas"), ("seguimientos", n_seg, "Ventas")])
+        ("cotizaciones del mes", len(de_mes(ops, "fecha_cotizacion")), "Embudo"), ("por responder", n_seg, "Mensajes")])
 
     movs = d["Movimientos"]
     suma = lambda tipo, filas: sum(numero(str(m.get("monto_usd", ""))) for m in filas if str(m.get("tipo", "")).lower() == tipo)
@@ -655,7 +725,7 @@ def hoy_por_vista(d, ops, mes, meta_mes, n_seg, n_antiguos, n_wa):
     seguidores = sum(numero(v) for k, v in cifra.items() if k.lower().endswith("seguidores"))
     crm = kpis_hoy("Marketing y CRM hoy", [
         ("chats WhatsApp del mes", len(chats), "WhatsApp"), ("con intención de compra", sum(map(con_intencion, chats)), "WhatsApp"),
-        ("por responder en WhatsApp", n_wa, "WhatsApp"), ("consultas del mes, todos los canales", len(de_mes(ops, "fecha_primer_contacto")), "WhatsApp"),
+        ("por responder en WhatsApp", n_wa, "Mensajes"), ("consultas del mes, todos los canales", len(de_mes(ops, "fecha_primer_contacto")), "WhatsApp"),
         ("seguidores", f"{seguidores:,.0f}" if seguidores else "—", "Redes"), ("alcance 30 días", cifra.get("IG + FB, alcance (30 d)") or "—", "Redes")])
     return "".join(f"<section data-modo='{m}' class='card'{'' if m == 'comercial' else ' hidden'}>{c}</section>"
                    for m, c in (("comercial", comercial), ("contable", contable), ("marketing", crm)))
@@ -843,14 +913,14 @@ def pintar(d, ahora):
         titulo_correo = "Correos por abrir"
     proximos = ("<ul class='lista'>" + "".join(
         f"<li {toca(i)}>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('motivo', ''))}</small></li>" for r, i in zip(seg[:3], ids_seg))
-        + "</ul><p><a href='#' data-ir='Ventas'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
+        + "</ul><p><a href='#' data-ir='Mensajes'>Ver todos</a></p>") if seg else "<p class='g'>Sin seguimientos pendientes.</p>"
     por_red = Counter(r.get("canal", "") or "Sin dato" for r in seg)
     mensajes = (("<div class='datos kpis'>" + "".join(
                     f"<div class='dato'>{logos_de(red)}<b>{n}</b><small>{e(red)}</small></div>" for red, n in por_red.most_common()) + "</div>"
                  + "<ul class='lista'>" + "".join(
                     f"<li {toca(i)}>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b><br><small>{e(r.get('canal', ''))} · {e(r.get('motivo', ''))} · desde {e(r.get('fecha', ''))}</small></li>"
-                    for r, i in zip(seg, ids_seg)) + "</ul>") if seg else "<p class='g'>No hay mensajes por responder.</p>")
-    mensajes += "<p class='g'>Salen de los seguimientos anotados en la hoja; toca un nombre para responder.</p>"
+                    for r, i in sorted(zip(seg, ids_seg), key=lambda x: antiguedad(x[0]))[:3]) + "</ul>") if seg else "<p class='g'>No hay mensajes por responder.</p>")
+    mensajes += "<p><a href='#' data-ir='Mensajes'>Ver todos los mensajes</a></p>"
     panel = ("<div class='panel'>"
              + de_modo(bloque(titulo_correo, correos), "comercial")
              + de_modo(ultimas_redes, "marketing")
@@ -873,13 +943,9 @@ def pintar(d, ahora):
                    + "<p class='g'>Contratado no es cobrado.</p>"),
             detalle_ventas(d["Facturas"], ops, d["Ordenes"], d["Movimientos"], ahora),
             (bloque("Metas por mes", f"<div class='anillos'>{anillos_metas()}</div>") if anillos_metas() else ""),
-            bloque(f"Seguimientos pendientes ({len(seg)})", tabla(
-                ["Quién", "Qué falta", "Desde", "Abrir"],
-                [[persona(r.get("nombre", "")), e(r.get("motivo", "")), logos_de(r.get("canal", "")) + " " + e(r.get("fecha", "")), enlace_seg(r)] for r in seg], ids=ids_seg)),
             bloque("Tareas", tabla(["#", "Tarea", "Dónde", "Por qué"],
                    [[e(r.get(c, "")) for c in ("orden", "tarea", "donde", "motivo")] for r in d["Tareas"]],
                    ids=[det_tarea(r, r.get("tarea", ""), [("Dónde", r.get("donde", "")), ("Por qué", r.get("motivo", ""))]) for r in d["Tareas"]])),
-            bloque("Embudo", barras([("Consultas", len(ops)), ("Cotizados", len(cotizadas)), ("Ganados", len(ganadas))])),
             bloque("Origen de las consultas", barras([(logos_de(a) + " " + e(a), b) for a, b in sorted(origen.items(), key=lambda x: -x[1])], "Todavía no hay consultas anotadas.")),
             bloque(f"Clientes anteriores por contactar ({len(antiguos)})", tabla(
                 ["Nombre", "Último trabajo", "Próxima acción", "Abrir"],
@@ -896,8 +962,6 @@ def pintar(d, ahora):
         "WhatsApp": [
             kpis_whatsapp(ops, d["Facturas"], len(wa_seg), len(con_tel), mes),
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
-            bloque(f"Por responder ({len(wa_seg)})", tabla(["Quién", "Qué falta", "Desde", "Abrir"],
-                   [[persona(r.get("nombre", "")), e(r.get("motivo", "")), e(r.get("fecha", "")), enlace_seg(r)] for r in wa_seg], ids=[det_seg(r) for r in wa_seg])),
             bloque(f"Clientes para escribir ({len(con_tel)})", tabla(["Nombre", "Último trabajo", "Abrir"],
                    [[persona(r.get("nombre", "")), e(r.get("ultimo_trabajo", "")), mensaje(r.get("telefono", ""), r.get("nombre", ""))] for r in con_tel], ids=[det_cliente(r) for r in con_tel])
                    + "<p class='g'>El mensaje se abre escrito; tú lo revisas y lo envías. Uno a uno.</p>"),
@@ -923,6 +987,10 @@ def pintar(d, ahora):
                    ids=[det_tarea(r, r.get("area", ""), [("Qué hacer", r.get("mejora", "")), ("Prioridad", r.get("prioridad", "")), ("Estado", r.get("estado", ""))]) for r in abiertas])),
         ],
     }
+    vistas["Mensajes"] = [bandeja_mensajes(seg, ids_seg, ahora.date())]
+    vistas["Embudo"] = [embudo_ventas(seg, ids_seg, ops, ahora.date())]
+    orden = ["Hoy", "Mensajes", "Embudo", "Ventas", "WhatsApp", "Redes", "Correo", "Caja", "Compras", "Inventario", "Mejoras"]
+    vistas = {k: vistas[k] for k in orden}
     con_correo = bool(d["Correo"])
 
     def estado(red, nombre, ok, detalle):
@@ -1009,6 +1077,11 @@ b.disabled=true;b.textContent='Pensando…';
 generar({system_instruction:{parts:[{text:CIERRE+' Devuelve solo el mensaje.'}]},contents:[{role:'user',parts:[{text:sinTel('Situación: '+t.dataset.motivo+'\nBorrador: '+t.value+'\nEscribe otra versión.')}]}],generationConfig:{temperature:0.8}})
 .then(function(r){var x=partesDe(r).filter(function(p){return !p.thought}).map(function(p){return p.text||''}).join('').trim();if(x)t.value=x;b.textContent='Otra versión'})
 .catch(function(){b.textContent='No respondió, toca otra vez'}).then(function(){b.disabled=false})});
+document.addEventListener('click',function(e){
+var b=e.target.closest('.filtros button');if(!b)return;var v=b.closest('.vista');
+[].forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',x===b)});
+if(b.dataset.etapa!==undefined){[].forEach.call(v.querySelectorAll('[data-lista]'),function(l){l.hidden=l.dataset.lista!==b.dataset.etapa});return}
+[].forEach.call(v.querySelectorAll('li[data-canal]'),function(l){l.hidden=!!b.dataset.filtro&&l.dataset.canal!==b.dataset.filtro})});
 document.addEventListener('keydown',function(e){
 if(e.key==='Escape')cerrar();
 if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-d]')){e.preventDefault();abrir(e.target)}});
