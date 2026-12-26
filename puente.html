@@ -61,8 +61,28 @@ var h=$('hoja');h.hidden=false;document.body.style.overflow='hidden';history.pus
 var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button');
 anotar({que:tipo,intencion:venta?'':f.querySelector('[name=a-int]:checked').value,canal:f.querySelector('[name=a-canal]:checked').value,origen:f.querySelector('[name=a-origen]:checked').value,servicio:$('a-serv').value,ciudad:$('a-ciudad').value,monto:venta?$('a-monto').value:''},b,function(){h.querySelector('.cerrar').click()})}}
 
+function abrirFicha(html){$('ficha').innerHTML=html;var h=$('hoja');if(h.hidden){h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'')}}
+function dia(n){var d=new Date(Date.now()+n*864e5);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil'}).format(d)}
+function quien(d){return{tipo:d.de,nombre:d.nombre||'',motivo:d.motivo||'',id:d.id||''}}
+function formPaso(d){abrirFicha('<h2>Próximo paso</h2><form class="anota-f"><fieldset class="fichas"><legend>Qué harás</legend>'
++['Llamar','Escribir','Enviar cotización','Visitar y medir','Cobrar anticipo'].map(function(c,i){return'<label><input type="radio" name="p-que" value="'+c+'"'+(i?'':' checked')+'><span>'+c+'</span></label>'}).join('')
++'</fieldset><label for="p-nota">Detalle (opcional)</label><input id="p-nota" maxlength="80"><label for="p-fecha">Fecha</label><input id="p-fecha" type="date" required value="'+dia(1)+'"><button type="submit">Guardar</button></form>');
+var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),nota=$('p-nota').value.trim(),datos=quien(d);
+datos.que='paso';datos.accion=f.querySelector('[name=p-que]:checked').value+(nota?': '+nota:'');datos.fecha=$('p-fecha').value;
+anotar(datos,b,function(){b.textContent='✓ Anotado'})}}
+function formEtapa(d){abrirFicha('<h2>Mover etapa</h2><form class="anota-f"><fieldset class="fichas"><legend>Pasa a</legend>'
++[['consulta','Consulta'],['cotizado','Cotizado'],['ganado','Ganado'],['perdido','Perdido']].map(function(c,i){return'<label><input type="radio" name="m-etapa" value="'+c[0]+'"'+(i===1?' checked':'')+'><span>'+c[1]+'</span></label>'}).join('')
++'</fieldset><div id="m-monto-c"><label for="m-monto">Monto (USD)</label><input id="m-monto" type="number" inputmode="decimal" min="1" step="0.01" required></div>'
++'<div id="m-razon-c" hidden><label for="m-razon">Por qué se perdió (opcional)</label><input id="m-razon" maxlength="120"></div><button type="submit">Guardar</button></form>');
+var f=$('ficha').querySelector('form');function elegida(){return f.querySelector('[name=m-etapa]:checked').value}
+f.onchange=function(){var v=elegida(),con=v==='cotizado'||v==='ganado';$('m-monto-c').hidden=!con;$('m-monto').required=con;$('m-razon-c').hidden=v!=='perdido'};
+f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),datos=quien(d);datos.que='etapa';datos.etapa=elegida();datos.monto=$('m-monto').value;datos.razon=$('m-razon').value;
+anotar(datos,b,function(){b.textContent='✓ Anotado'})}}
+
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
+if(d.anota==='paso')return formPaso(d);
+if(d.anota==='etapa')return formEtapa(d);
 var datos=d.anota==='seguimiento'?{que:'seguimiento',nombre:d.nombre,motivo:d.motivo}:{que:'subido',red:d.red,fecha:d.fecha,tema:d.tema};
 anotar(datos,a,function(){a.textContent='✓ Anotado'})});
 })();
