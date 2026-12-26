@@ -852,17 +852,17 @@ def pintar(d, ahora):
                     for r, i in zip(seg, ids_seg)) + "</ul>") if seg else "<p class='g'>No hay mensajes por responder.</p>")
     mensajes += "<p class='g'>Salen de los seguimientos anotados en la hoja; toca un nombre para responder.</p>"
     panel = ("<div class='panel'>"
-             + de_modo(bloque(titulo_correo, correos), "comercial marketing")
+             + de_modo(bloque(titulo_correo, correos), "comercial")
              + de_modo(ultimas_redes, "marketing")
              + de_modo(bloque("Publicaciones de hoy", publicaciones_de_hoy(d["Programadas"], ahora)), "marketing")
              + de_modo(bloque("Consultas por red", consultas_por_red(d["Consultas"], ops, d["Redes"], d["Programadas"])), "marketing")
-             + de_modo(bloque(f"Mensajes por responder ({len(seg)})", mensajes), "comercial marketing")
+             + de_modo(bloque(f"Mensajes por responder ({len(seg)})", mensajes), "comercial")
              + de_modo(bloque("Meta del mes", "<div class='anillos'>"
                               + aro(del_mes, meta_mes, "Este mes", f"USD {del_mes:,.0f} de {meta_mes:,.0f}") + "</div>"), "comercial")
              + "</div>")
 
     vistas = {
-        "Hoy": [f"<div data-modo='comercial marketing'>{acciones()}</div>",
+        "Hoy": [f"<div data-modo='comercial'>{acciones()}</div>",
                 hoy_por_vista(d, ops, mes, meta_mes, len(seg), len(antiguos), len(wa_seg)),
                 "<section class='card' id='vivo' hidden></section>", panel,
                 f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}'></section>"],
