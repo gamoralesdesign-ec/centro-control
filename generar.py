@@ -444,6 +444,8 @@ def saludo(correos, seg, ops, potenciales, programadas, del_mes, meta, ahora):
             "#saludo ul{margin:0 0 10px;padding-left:18px;line-height:1.6}#saludo button{background:#F3EFE7;color:#233751;border:0;border-radius:999px;padding:10px 16px;font-weight:700}"
             "#saludo button.sec{background:transparent;color:#F3EFE7;border:1px solid #6b7c95}#saludo[hidden],#saludo ul[hidden],#saludo button[hidden]{display:none}</style>"
             "<script>(function(){var c=document.getElementById('saludo'),si=document.getElementById('s-si'),no=document.getElementById('s-no'),l=document.getElementById('s-lista'),voz=window.speechSynthesis;"
+            "var pl={};try{pl=JSON.parse(localStorage.getItem('fdCentroLive')||'{}')||{}}catch(e){}"
+            "if(localStorage.getItem('gk')&&pl.entrada!=='no')return;"
             "if(sessionStorage.getItem('saludado'))return;c.hidden=false;var sono=false;"
             "function hablar(t){if(!voz)return;voz.cancel();var u=new SpeechSynthesisUtterance(t.replace(/USD/g,'dólares'));u.lang='es-US';u.onstart=function(){sono=true};voz.speak(u)}"
             "var n=localStorage.getItem('nombre'),b=document.querySelector('#s-texto b');if(n)b.textContent=b.textContent.replace(/[.]$/,', '+n+'.');"
