@@ -9,7 +9,8 @@ import calendar
 import base64, datetime as dt, hashlib, hmac, html, json, os, re, subprocess, sys, time
 from collections import Counter
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
 # La pestaña «Correo» la llena cada hora (sin el texto) el programa de operacion/nube/correo.
@@ -476,11 +477,13 @@ def redes_tarjetas(filas):
             seguidores.append((nombre.strip(), r.get("valor", "")))
         else:
             otras.append((que.strip() or nombre, nombre, r.get("valor", "")))
+    sello = next((r.get("auto") for r in filas if r.get("auto")), "")
     cuentas = "".join(f"<div class='card red'>{logos_de(n)}<b>{e(v)}</b><small>{e(n)} · seguidores</small></div>" for n, v in seguidores)
     resto = "".join(f"<div class='dato'><b>{e(v)}</b><small>{e(q)}</small></div>" for q, _, v in otras)
     return (f"<div class='kpi redes'>{cuentas}</div>"
             + (bloque("Instagram y Facebook, últimos 30 días", f"<div class='datos'>{resto}</div>"
-                      "<p class='g'>Cifras anotadas a mano; todavía no se actualizan solas.</p>") if resto else ""))
+                      + (f"<p class='g'>Desde Zernio, actualizado el {e(sello)}.</p>" if sello else
+                         "<p class='g'>Cifras anotadas a mano; Zernio no respondió o falta la llave.</p>")) if resto else ""))
 
 
 def a_dicts(filas):
@@ -520,6 +523,93 @@ def leer_hoja():
     d = {p: [] for p in PESTANAS}
     d.update({p: a_dicts(v.get("values", [])) for p, v in zip(quiero, valores)})
     return d
+
+
+ZERNIO = "https://zernio.com/api/v1/"
+PERFIL = "6b1a0be5ca861c07a035caf2"  # solo el perfil de Fundiseños
+REDES_ZERNIO = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok"}
+
+
+def pedir_zernio(ruta, clave, **params):
+    req = Request(ZERNIO + ruta + "?" + urlencode(dict(params, profileId=PERFIL)),
+                  headers={"Authorization": "Bearer " + clave, "User-Agent": "panel"})
+    with urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def imagen_zernio(url):
+    """Miniatura incrustada como JPEG; si no se puede, la tarjeta va sin foto."""
+    if not str(url).startswith("https://"):
+        return ""
+    try:
+        with urlopen(Request(url, headers={"User-Agent": "panel"}), timeout=30) as r:
+            datos = r.read(400_001)
+    except Exception:
+        return ""
+    if len(datos) > 400_000 or not datos.startswith(b"\xff\xd8"):
+        return ""
+    return "data:image/jpeg;base64," + base64.b64encode(datos).decode()
+
+
+def fila_zernio(p, corte):
+    red = REDES_ZERNIO.get(str(p.get("platform", "")).lower())
+    if not red or p.get("status") not in (None, "published") or not p.get("publishedAt"):
+        return None
+    cuando = dt.datetime.fromisoformat(p["publishedAt"].replace("Z", "+00:00")).astimezone(GUAYAQUIL)
+    a = p.get("analytics") or {}
+    if p.get("mediaProductType") == "STORY" or "/stories/" in str(p.get("platformPostUrl", "")):
+        tipo = "Historia"
+    else:
+        tipo = "Reel" if p.get("mediaProductType") == "REELS" else "Publicación"
+    n = lambda k: str(int(a.get(k) or 0))
+    return dict(red=red, fecha=cuando.strftime("%Y-%m-%d"), hora=cuando.strftime("%H:%M"), tipo=tipo,
+                texto=str(p.get("content") or ""), alcance=n("reach"), vistas=n("views"), me_gusta=n("likes"),
+                comentarios=n("comments"), clics=n("clicks"), enlace=str(p.get("platformPostUrl") or ""), corte=corte,
+                compartidos=n("shares"), guardados=n("saves"), miniatura=str(p.get("thumbnailUrl") or ""))
+
+
+def sumar_zernio(d, ahora, clave, pedir=pedir_zernio):
+    """Seguidores y publicaciones desde Zernio (solo lectura). Lo que no llegue queda como está en la hoja."""
+    corte, sello = ahora.strftime("%Y-%m-%d"), ahora.strftime("%d/%m %H:%M")
+    cuentas = pedir("accounts/follower-stats", clave).get("accounts", [])
+    posts, pagina = [], 1
+    while pagina <= 10:
+        r = pedir("analytics", clave, fromDate=(ahora - dt.timedelta(days=90)).strftime("%Y-%m-%d"), limit=40, page=pagina)
+        posts += r.get("posts", [])
+        if pagina >= int((r.get("pagination") or {}).get("pages") or 1):
+            break
+        pagina += 1
+    nuevas = [f for f in (fila_zernio(p, corte) for p in posts) if f]
+
+    redes = {str(r.get("indicador", "")): dict(r) for r in d["Redes"]}
+    def pon(indicador, valor):
+        redes[indicador] = {"indicador": indicador, "valor": str(valor), "auto": sello}
+    for c in cuentas:
+        red = REDES_ZERNIO.get(str(c.get("platform", "")).lower())
+        if red and c.get("currentFollowers") is not None:
+            pon(f"{red}, seguidores", int(c["currentFollowers"]))
+    if nuevas:
+        desde = (ahora - dt.timedelta(days=30)).strftime("%Y-%m-%d")
+        mes = [f for f in nuevas if f["red"] in ("Instagram", "Facebook") and f["fecha"] >= desde]
+        total = lambda k: sum(int(f[k]) for f in mes)
+        pon("IG + FB, alcance (30 d)", total("alcance"))
+        pon("IG + FB, publicaciones (30 d)", len(mes))
+        pon("IG + FB, me gusta (30 d)", total("me_gusta"))
+        pon("IG + FB, clics (30 d)", total("clics"))
+        interacciones = sum(total(k) for k in ("me_gusta", "comentarios", "compartidos", "guardados"))
+        pon("IG + FB, interacción (30 d)", f"{100 * interacciones / total('alcance'):.1f}%" if total("alcance") else "0%")
+
+        enlaces = {f["enlace"] for f in nuevas}
+        d["Publicaciones"] = [r for r in d["Publicaciones"] if r.get("enlace") not in enlaces] + nuevas
+        muro = [f for f in nuevas if f["tipo"] != "Historia"]
+        if muro:
+            m = max(muro, key=lambda f: (int(f["alcance"]), int(f["me_gusta"])))
+            meses = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+            d["Destacado"] = [dict(m, fecha=f"{int(m['fecha'][8:])} {meses[int(m['fecha'][5:7]) - 1]}",
+                                   tema=m["texto"].split(".")[0][:70] or m["tipo"],
+                                   corte=ahora.strftime("%d/%m"), imagen=imagen_zernio(m["miniatura"]))]
+    d["Redes"] = list(redes.values())
+    return len(cuentas), len(nuevas)
 
 
 def leer_xlsx(ruta):
@@ -1285,6 +1375,12 @@ def main():
     if len(clave) < 12:
         raise SystemExit("CLAVE_PANEL falta o tiene menos de 12 caracteres")
     d = leer_xlsx(sys.argv[2]) if sys.argv[1:2] == ["--xlsx"] else leer_hoja()
+    clave_z = os.environ.get("ZERNIO_API_KEY", "").strip()
+    if clave_z:
+        try:
+            print("Zernio: %d cuentas, %d publicaciones" % sumar_zernio(d, dt.datetime.now(GUAYAQUIL), clave_z))
+        except Exception as err:  # el panel sale igual con los datos de la hoja
+            print("Zernio no respondió:", type(err).__name__, getattr(err, "code", ""))
     sitio = Path("sitio")
     sitio.mkdir(exist_ok=True)
     (sitio / "index.html").write_text(cifrar(pintar(d, dt.datetime.now(GUAYAQUIL)), clave), encoding="utf-8")
