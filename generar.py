@@ -446,6 +446,7 @@ def saludo(correos, seg, ops, potenciales, programadas, del_mes, meta, ahora):
             "<script>(function(){var c=document.getElementById('saludo'),si=document.getElementById('s-si'),no=document.getElementById('s-no'),l=document.getElementById('s-lista'),voz=window.speechSynthesis;"
             "if(sessionStorage.getItem('saludado'))return;c.hidden=false;var sono=false;"
             "function hablar(t){if(!voz)return;voz.cancel();var u=new SpeechSynthesisUtterance(t.replace(/USD/g,'dólares'));u.lang='es-US';u.onstart=function(){sono=true};voz.speak(u)}"
+            "var n=localStorage.getItem('nombre'),b=document.querySelector('#s-texto b');if(n)b.textContent=b.textContent.replace(/[.]$/,', '+n+'.');"
             "var pregunta=document.getElementById('s-texto').textContent;hablar(pregunta);"
             "document.addEventListener('pointerdown',function(ev){if(!sono&&!c.hidden&&!ev.target.closest('#saludo button'))hablar(pregunta)},{once:true});"
             "function cerrar(){sessionStorage.setItem('saludado','1');c.hidden=true;voz&&voz.cancel()}no.onclick=cerrar;"
@@ -1147,7 +1148,7 @@ def pintar(d, ahora):
                + "</ul><p class='g'>Revisado el 25/12. Las cifras del panel aún se copian a mano. Para sumar una red, conéctala en el perfil Fundiseños de Zernio; "
                  "una cuenta adicional puede tener costo, revísalo antes.</p><p><a href='https://zernio.com' rel='noreferrer'>Abrir Zernio</a></p>"),
         bloque("Datos", f"<p>El panel se actualiza cada hora desde la hoja.</p><p><a href='https://docs.google.com/spreadsheets/d/{HOJA}/edit' rel='noreferrer'>Abrir la hoja</a></p>"
-               "<button class='sec' onclick=\"localStorage.removeItem('cc');localStorage.removeItem('gk');location.reload()\">Olvidar este equipo</button>"),
+               "<button class='sec' onclick=\"localStorage.removeItem('cc');localStorage.removeItem('gk');localStorage.removeItem('nombre');location.reload()\">Olvidar este equipo</button>"),
     ]
 
     nav = "".join(f"<button class='tab' data-v='{n}'>{svg(ICONOS[n])}<span>{n}</span></button>" for n in vistas)
@@ -1182,7 +1183,8 @@ ASISTENTE = """<div id="sinllave"><p class="g">Pega tu llave de Gemini. Se guard
 Al conversar, tu voz, los nombres de clientes, sus pendientes y los asuntos del correo se envían a Google.</p>
 <input id="gk" type="password" placeholder="Llave de Gemini" autocomplete="off"><button id="guardar">Guardar llave</button></div>
 <div id="conllave" hidden><p class="g">Chat, nota de voz y conversación en vivo. También se abre con la bolita de la esquina.</p>
-<button id="abrirIA">Abrir asistente</button><button id="quitar" class="sec">Quitar la llave</button></div>"""
+<button id="abrirIA">Abrir asistente</button><button id="quitar" class="sec">Quitar la llave</button></div>
+<p class="g">Cómo te llamo al saludar (se guarda solo en este equipo).</p><input id="minombre" type="text" placeholder="Tu nombre" autocomplete="given-name">"""
 
 # Las pestañas y lo que en la Mac resuelve servidor.py, aquí lo resuelve el navegador
 GUION = r"""<script>
@@ -1223,6 +1225,8 @@ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-d]'
 
 var llave=function(){return localStorage.getItem('gk')||''};
 $('sinllave').hidden=!!llave();$('conllave').hidden=!llave();
+$('minombre').value=localStorage.getItem('nombre')||'';
+$('minombre').onchange=function(){var n=this.value.trim().slice(0,30);if(n)localStorage.setItem('nombre',n);else localStorage.removeItem('nombre')};
 $('guardar').onclick=function(){var k=$('gk').value.trim();if(k){localStorage.setItem('gk',k);location.reload()}};
 $('quitar').onclick=function(){localStorage.removeItem('gk');location.reload()};
 $('abrirIA').onclick=function(){$('fab').click()};
@@ -1386,7 +1390,8 @@ var MOTIVOS={datos:'Usuario, PIN o correo no autorizado',bloqueado:'Demasiados i
 async function entrar(pedido){aviso('Abriendo…');var r;$('epin').disabled=true;try{r=await puente(pedido)}catch(x){return aviso('Sin conexión. Usa la clave larga.')}finally{$('epin').disabled=false}
 if(!r.clave)return aviso(MOTIVOS[r.error]||'No se pudo entrar. Usa la clave larga.');
 try{await abrir(await derivar(r.clave))}catch(x){aviso('La clave guardada en el programa no abre este panel')}}
-function porPin(){if(!$('u').value||!$('p').value)return aviso('Escribe usuario y PIN');entrar({op:'acceso-pin',usuario:$('u').value,pin:$('p').value})}
+function recordar(n){n=String(n||'').trim().split(/[ ._-]/)[0];if(n)localStorage.setItem('nombre',n.charAt(0).toUpperCase()+n.slice(1))}
+function porPin(){if(!$('u').value||!$('p').value)return aviso('Escribe usuario y PIN');recordar($('u').value);entrar({op:'acceso-pin',usuario:$('u').value,pin:$('p').value})}
 $('epin').onclick=porPin;
 $('p').onkeydown=$('u').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();porPin()}};
 var conPin=false;
@@ -1397,7 +1402,7 @@ $('larga').onclick=function(){modo($('conclave').hidden)};
 function ofrecer(i){if(!i.google&&!i.pin)return;
 conPin=i.pin;$('larga').hidden=false;if(i.pin){$('conpin').hidden=false;$('o1').hidden=!i.google}modo(false);
 if(i.google){var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=function(){
-google.accounts.id.initialize({client_id:i.google,callback:function(x){entrar({op:'acceso-google',credencial:x.credential})}});
+google.accounts.id.initialize({client_id:i.google,callback:function(x){try{recordar(JSON.parse(decodeURIComponent(escape(atob(x.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))).given_name)}catch(e){}entrar({op:'acceso-google',credencial:x.credential})}});
 $('google').hidden=false;google.accounts.id.renderButton($('google'),{theme:'outline',size:'large',text:'signin_with',locale:'es',width:Math.min(360,innerWidth-48)})};document.head.appendChild(s)}}
 if(ACCESO&&!localStorage.getItem('cc'))puente({op:'acceso-info'}).then(ofrecer).catch(function(){});
 function ojo(boton,campo,raya,que){$(boton).onclick=function(){var c=$(campo),ver=c.type==='password';c.type=ver?'text':'password';
