@@ -138,7 +138,7 @@ function bajar(){var a=el('a',{href:url,download:c.folio+'.pdf'});document.body.
 if(window.PUENTE&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(c.correo))boton('OK, enviar por correo a '+c.correo,'',function(b){b.disabled=true;estado.textContent='Enviando…';
 correo(c,bytes).then(function(){b.textContent='✓ Enviada por correo';estado.textContent='Enviada.';return registrar(c).then(function(m){estado.textContent='Enviada.'+m})})
 .catch(function(e){b.disabled=false;estado.textContent='No se envió: '+e.message})});
-else v.appendChild(el('p',{'class':'g',text:window.PUENTE?'Para enviarla por correo, toca «Editar» y escribe el correo del cliente.':'Para enviarla por correo, conecta este equipo en Ajustes.'}));
+else v.appendChild(el('p',{'class':'g',text:window.PUENTE?'Para enviarla por correo, toca «Editar» y escribe el correo del cliente.':'Para enviarla por correo, cierra sesión en Ajustes y vuelve a entrar.'}));
 boton('Enviar PDF por WhatsApp','',function(){var file=window.File&&new File([archivo],c.folio+'.pdf',{type:'application/pdf'});
 if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],text:saludo(c)}).then(function(){estado.textContent='Compartida.';registrar(c).then(function(m){estado.textContent='Compartida.'+m})}).catch(function(){estado.textContent='No se compartió.'});return}
 bajar();var n=telefono(c.tel);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(saludo(c)),'_blank','noopener');
