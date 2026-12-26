@@ -31,8 +31,10 @@ function doPost(e) {
   try {
     var p = JSON.parse(e.postData.contents);
     var k = PropertiesService.getScriptProperties().getProperty('LLAVE');
-    if (!k || p.k !== k) throw new Error('llave');
-    if (p.op === 'gmail') r = { respuestas: gmail(p.pedidos) };
+    var entrar = /^acceso-/.test(String(p.op));   // la pantalla de ingreso aún no tiene llave
+    if (!entrar && (!k || p.k !== k)) throw new Error('llave');
+    if (entrar) r = acceso(p);
+    else if (p.op === 'gmail') r = { respuestas: gmail(p.pedidos) };
     else if (p.op === 'anotar') r = anotar(p);
     else if (p.op === 'conta') r = conta(p);
     else throw new Error('operación desconocida');
