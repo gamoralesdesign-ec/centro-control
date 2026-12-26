@@ -1245,8 +1245,10 @@ PUERTA = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="vie
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px Arial,Helvetica,sans-serif;background:#233751;color:#F3EFE7}
 form{display:grid;gap:12px;width:min(320px,88vw);text-align:center}h1{font:400 30px Didot,'Bodoni 72',Georgia,serif;margin:0 0 6px;border-bottom:3px solid #A4825E;padding-bottom:12px}
 input,button{min-height:48px;padding:12px;border-radius:8px;border:1px solid #A4825E;font:inherit;font-size:16px}
-input{background:#FFFDF9;color:#202725}button{background:#F3EFE7;color:#233751;font-weight:700}small{color:#F0B48A;min-height:1em}</style>
-<body><form id="f"><h1>Fundiseños</h1><input id="c" type="password" placeholder="Clave" autocomplete="current-password" autofocus required>
+input{background:#FFFDF9;color:#202725}button{background:#F3EFE7;color:#233751;font-weight:700}small{color:#F0B48A;min-height:1em}
+.ver{position:relative;display:grid}.ver input{padding-right:54px;min-width:0}.ver button{position:absolute;right:2px;top:2px;bottom:2px;width:48px;min-height:0;padding:0;border:0;background:none;color:#233751;display:grid;place-items:center;cursor:pointer}</style>
+<body><form id="f"><h1>Fundiseños</h1><div class="ver"><input id="c" type="password" placeholder="Clave" aria-label="Clave" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus required>
+<button type="button" id="ojo" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="raya" d="M4 4l16 16" style="display:none"/></svg></button></div>
 <button>Entrar</button><p style="margin:0;opacity:.7;font-size:12px">Este equipo recordará la clave. Úsalo solo en tus equipos.</p><small id="m"></small></form>
 <script>
 var D=__DATOS__;
@@ -1259,6 +1261,8 @@ if(!await crypto.subtle.verify('HMAC',mk,b(D.mac),todo))throw 0;
 var ak=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-CBC',false,['decrypt']);
 var html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:iv},ak,ct));
 localStorage.setItem('cc',btoa(String.fromCharCode.apply(null,bits)));document.open();document.write(html);document.close()}
+document.getElementById('ojo').onclick=function(){var c=document.getElementById('c'),ver=c.type==='password';c.type=ver?'text':'password';
+this.setAttribute('aria-pressed',ver);this.setAttribute('aria-label',ver?'Ocultar la clave':'Mostrar la clave');document.getElementById('raya').style.display=ver?'':'none';c.focus()};
 document.getElementById('f').onsubmit=async function(ev){ev.preventDefault();var m=document.getElementById('m');m.textContent='Abriendo…';
 try{await abrir(await derivar(document.getElementById('c').value))}catch(x){m.textContent='Clave incorrecta'}};
 addEventListener('load',function(){setTimeout(function(){var g=localStorage.getItem('cc');if(g)abrir(b(g)).catch(function(){localStorage.removeItem('cc')})},0)});
