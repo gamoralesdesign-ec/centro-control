@@ -1,0 +1,71 @@
+name: Vigilante
+
+# Revisa cada hora el panel. Si la publicación falló o está atrasada, la relanza sola.
+# Si no logra arreglarlo, esta tarea termina en error y GitHub avisa por correo.
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Revisar y reparar
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os, sys, time, urllib.request
+          API = 'https://api.github.com/repos/' + os.environ['REPO'] + '/actions/workflows/publicar.yml'
+          PAGINA = 'https://gamoralesdesign-ec.github.io/centro-control/'
+          PUENTE = 'https://script.google.com/macros/s/AKfycbyT9oukjxkqjHjx58Qc-Sjb2_mMU6x1feALVLXlzdsuvqWNfq3ba3GUinSQhphNKOgP/exec'
+
+          def pedir(url, datos=None, token=True, tipo='application/json'):
+              h = {'User-Agent': 'vigilante', 'Accept': 'application/vnd.github+json'}
+              if token: h['Authorization'] = 'Bearer ' + os.environ['TOKEN']
+              if datos is not None: h['Content-Type'] = tipo
+              q = urllib.request.Request(url, data=datos, headers=h)
+              for intento in range(3):
+                  try:
+                      with urllib.request.urlopen(q, timeout=60) as r: return r.status, r.read().decode('utf-8', 'replace')
+                  except Exception as e:
+                      error = e
+                      time.sleep(20)
+              return 0, str(error)
+
+          def corridas():
+              estado, texto = pedir(API + '/runs?per_page=10')
+              if estado != 200: sys.exit('No pude leer las publicaciones: ' + texto[:200])
+              return json.loads(texto)['workflow_runs']
+
+          def sana(runs):
+              hechas = [r for r in runs if r['status'] == 'completed']
+              if not hechas or hechas[0]['conclusion'] not in ('success', 'cancelled'): return False
+              bien = [r for r in hechas if r['conclusion'] == 'success']
+              if not bien: return False
+              cuando = dt.datetime.fromisoformat(bien[0]['updated_at'].replace('Z', '+00:00'))
+              return dt.datetime.now(dt.timezone.utc) - cuando < dt.timedelta(hours=3)
+
+          fallas = []
+          if not sana(corridas()):
+              print('Publicación fallida o atrasada: la relanzo.')
+              pedir(API + '/dispatches', json.dumps({'ref': 'main'}).encode())
+              for _ in range(30):
+                  time.sleep(20)
+                  if sana(corridas()): print('Reparado.'); break
+              else:
+                  fallas.append('La publicación del panel sigue fallando después de relanzarla.')
+          if pedir(PAGINA, token=False)[0] != 200:
+              fallas.append('La página del centro de control no responde.')
+          if '"llave"' not in pedir(PUENTE, b'{"k":"x"}', token=False, tipo='text/plain')[1]:
+              fallas.append('El puente de correo y anotaciones no responde.')
+          if fallas: sys.exit('\n'.join(fallas))
+          print('Todo funciona.')
+          PY
