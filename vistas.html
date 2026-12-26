@@ -7,6 +7,7 @@ nav button[hidden],#ircorreo[hidden]{display:none!important}
 #modos button[aria-pressed=true]{background:#233751;color:#F3EFE7;font-weight:700;box-shadow:0 3px 10px rgba(35,55,81,.25)}
 #modos button:focus-visible{outline:2px solid #A4825E;outline-offset:2px}
 #ircorreo{margin-left:auto}#ircorreo,#ajustes{margin-right:8px}#tema,#ajustes,#ircorreo,#perfil{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #A4825E;background:none;color:#F3EFE7;display:grid;place-items:center;cursor:pointer}
+#avisar{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:100002;width:max-content;max-width:calc(100% - 24px);background:#2E6B45;color:#fff;font-weight:700;border-radius:12px;padding:13px 20px;box-shadow:0 10px 26px rgba(15,23,40,.3)}#avisar.mal{background:#8A2F24}#avisar[hidden]{display:none}
 #tema{margin-right:8px}#perfil[aria-expanded=true]{background:#A4825E;color:#fff}
 #menu-perfil{position:fixed;z-index:30;min-width:220px;background:#FFFCF6;color:#202725;border:1px solid #d9d1c2;border-radius:14px;box-shadow:0 14px 34px rgba(15,23,40,.25);padding:6px}
 #menu-perfil[hidden]{display:none}#menu-perfil p{margin:0;padding:10px 12px;border-bottom:1px solid #e7e0d2}#menu-perfil p b{display:block}#menu-perfil p small{color:#6b6f6c}
@@ -73,6 +74,10 @@ ENGRANE.innerHTML=tabAjustes.querySelector('svg').outerHTML;ENGRANE.onclick=func
 SOBRE=document.createElement('button');SOBRE.type='button';SOBRE.id='ircorreo';SOBRE.setAttribute('aria-label','Correo');SOBRE.setAttribute('aria-pressed','false');
 SOBRE.hidden=!hay('Correo');if(hay('Correo'))SOBRE.innerHTML=nav.querySelector('.tab[data-v="Correo"] svg').outerHTML;SOBRE.onclick=function(){nav.querySelector('.tab[data-v="Correo"]').click()};
 document.querySelector('header').appendChild(SOBRE);document.querySelector('header').appendChild(ENGRANE);document.querySelector('header').appendChild(t);tema(localStorage.getItem('tema')==='oscuro');
+
+// Aviso visible de lo que se guarda o se elimina, desde cualquier pantalla.
+var AV=document.createElement('div'),reloj;AV.id='avisar';AV.setAttribute('role','status');AV.hidden=true;document.body.appendChild(AV);
+window.avisar=function(t,mal){AV.textContent=(mal?'⚠ ':'✓ ')+t;AV.className=mal?'mal':'';AV.hidden=false;clearTimeout(reloj);reloj=setTimeout(function(){AV.hidden=true},mal?6000:3500)};
 
 // Mi perfil: quién entró y cerrar sesión, a un toque desde cualquier pantalla.
 var P=document.createElement('button'),M=document.createElement('div');P.type='button';P.id='perfil';P.setAttribute('aria-label','Mi perfil');P.setAttribute('aria-expanded','false');
