@@ -629,7 +629,7 @@ function pintarAdjIA(){}                   /* ni manda imágenes */
 function prefsLive(){
   let p={};
   try{p=JSON.parse(localStorage.getItem('fdCentroLive')||'{}')||{}}catch(e){}
-  return {voz:VOCES_LIVE.some(x=>x[0]===p.voz)?p.voz:'Sulafat',
+  return {voz:p.v===2&&VOCES_LIVE.some(x=>x[0]===p.voz)?p.voz:'Kore',v:2,
           mic:p.mic==='manual'?'manual':'auto',
           anim:p.anim==='manual'?'manual':'auto',
           entrada:p.entrada==='no'?'no':'si'};
@@ -660,11 +660,12 @@ function sistemaVoz(saluda){
     'pregunten. Acordate de lo que ya hablaron y retomalo. Nunca contestes "no tengo ese dato" sin '+
     'antes buscarlo en las consultas que tenés.'+
     (saluda?('\n\nARRANQUE: acaban de abrir el centro de control'+saludoHora()+
-      '. Hablá vos primero, como el asistente que lo estaba esperando, y en este orden: 1) saludá '+
-      (iaNombre()?('por su nombre, '+iaNombre()):'sin nombre: no sabés quién es')+', 2) decí que estás para las ventas y pendientes de Fundiseños, 3) recién ahí '+
-      'ofrecé contarle cómo va el día. Tres frases cortas como mucho, sin datos todavía. No uses '+
-      'siempre la misma fórmula. Si te dice que sí, usá la consulta "novedades", arrancá por lo que '+
-      'pide acción y terminá proponiendo qué hacer hoy.'):'')+
+      '. Habla tú primero y, en este orden: 1) da la bienvenida al centro de control de Fundiseños'+
+      (iaNombre()?(', llamando a la persona por su nombre, '+iaNombre()):' sin usar ningún nombre')+
+      ', 2) di que estás para ayudar con las ventas y los pendientes, 3) ofrece contar las novedades del día. '+
+      'No puedes ver a la persona: nunca digas «un gusto verte», «qué bueno verte», «te veo» ni nada parecido. '+
+      'Tres frases cortas como mucho, sin datos todavía y sin repetir siempre la misma fórmula. Si te dicen que sí, '+
+      'usa la consulta "novedades", empieza por lo que pide acción y termina proponiendo qué hacer hoy.'):'')+
     (ultimo?'\n\nLO ÚLTIMO QUE HABLARON POR ESCRITO:\n'+ultimo:'');
 }
 
@@ -1089,7 +1090,7 @@ function arranqueVoz(){
 }
 // Si la conversación en vivo no puede arrancar sola, igual saluda en voz alta.
 function decirSaludo(){const voz=window.speechSynthesis;if(!voz)return;voz.cancel();
-  const u=new SpeechSynthesisUtterance('Hola'+(iaNombre()?', '+iaNombre():'')+'. ¿Quieres saber las novedades? Tócame y te las cuento.');
+  const u=new SpeechSynthesisUtterance('Te doy la bienvenida al centro de control'+(iaNombre()?', '+iaNombre():'')+'. ¿Quieres saber las novedades? Tócame y te las cuento.');
   u.lang='es-US';voz.speak(u)}
 function tarjetaVozEntrada(motivo,reintento){
   const caja=document.getElementById('chatCuerpo');
@@ -1098,7 +1099,7 @@ function tarjetaVozEntrada(motivo,reintento){
   if(motivo)decirSaludo();
   const d=document.createElement('div');
   d.className='sug-hablar';d.id='vozEntrada';
-  d.innerHTML='<span class="sh-orbe"></span><span><b>Hola'+(iaNombre()?', '+esc(iaNombre()):'')+'</b><br>'+
+  d.innerHTML='<span class="sh-orbe"></span><span><b>Te doy la bienvenida'+(iaNombre()?', '+esc(iaNombre()):'')+'</b><br>'+
     '<span style="opacity:.75;font-size:12px">'+esc(motivo||'Tócame y te cuento cómo va el día.')+'</span></span>';
   const arrancar=e=>{
     if(e.type==='pointerdown'&&e.target.closest&&e.target.closest('#chat button,#chat input,#chat select')&&!d.contains(e.target))return quitar();
