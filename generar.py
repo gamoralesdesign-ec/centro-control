@@ -1294,3 +1294,5 @@ if __name__ == "__main__":
 # Reconstrucción pedida el 25/12 tras anotar publicaciones.
 # Reconstrucción: canales nuevos e historial.
 # Reconstrucción: datos para factura.
+
+# vistas.html: diseño de teléfono y computador.
