@@ -45,7 +45,7 @@ document.body.classList.add('puente');
 var aviso;
 function decir(t){var n=$('tostada');n.textContent=t;n.hidden=false;clearTimeout(aviso);aviso=setTimeout(function(){n.hidden=true},5000)}
 function anotar(datos,boton,hecho,mal){boton&&(boton.style.pointerEvents='none');decir('Anotando…');datos.op='anotar';
-enviar(datos).then(function(){decir('Anotado en la hoja. Las cifras se recalculan en la próxima hora.');if(datos.que==='etapa')recordar(datos);hecho&&hecho()})
+enviar(datos).then(function(){decir('✓ Guardado en la hoja. Las cifras se recalculan en la próxima hora.');if(datos.que==='etapa')recordar(datos);hecho&&hecho()})
 .catch(function(e){boton&&(boton.style.pointerEvents='');decir('No se anotó: '+e.message);mal&&mal()})}
 
 function formulario(tipo){var venta=tipo==='venta',canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Sitio web','Biolink Instagram','Radio','Referido','Otro'];
