@@ -49,7 +49,7 @@ if(!datosC.ordenes.length)raiz.appendChild(el('p',{'class':'g',text:'Todavía no
 datosC.ordenes.slice().reverse().forEach(function(o){var c=cobradoDe(o.id),total=Number(o.total_usd),saldo=total-c,barra=el('i');barra.style.width=Math.min(100,100*c/total)+'%';
 var acciones=el('div',{'class':'fila-b'});
 if(o.estado!=='anulada'){if(saldo>0.001)acciones.appendChild(boton('Registrar pago',function(){formPago(o,saldo)}));
-if(o.estado==='abierta')acciones.appendChild(boton('Marcar entregada',function(b){b.disabled=true;pedir({que:'estado',id:o.id,estado:'entregada'}).catch(function(e){b.disabled=false;alert(e.message)})}))}
+if(o.estado==='abierta')acciones.appendChild(boton('Marcar entregada',function(b){b.disabled=true;pedir({que:'estado',id:o.id,estado:'entregada'}).then(function(){window.avisar&&avisar('Orden marcada como entregada')}).catch(function(e){b.disabled=false;alert(e.message)})}))}
 raiz.appendChild(el('div',{'class':'orden'},[el('b',{text:o.cliente}),el('div',{text:o.trabajo}),el('small',{text:o.id+' · '+o.fecha+' · '+o.estado}),
 el('p',{'class':'saldo',text:'Saldo '+dinero(saldo)+' de '+dinero(total)}),el('div',{'class':'avance'},[barra]),acciones]))});
 raiz.appendChild(el('h2',{text:'Libro de caja'}));var u=el('ul');datosC.movimientos.slice(-30).reverse().forEach(function(m){
@@ -95,7 +95,7 @@ var form=el('form',{'class':'coti',novalidate:''});campos.forEach(function(c){va
 if(c.opciones){n=el('select',{id:c.id});c.opciones.forEach(function(o){n.appendChild(el('option',{text:o}))})}else n=el('input',c.attr||{}),n.id=c.id;
 if(c.valor!==undefined)n.value=c.valor;form.appendChild(el('label',{'for':c.id,text:c.texto}));form.appendChild(n)});
 var aviso=el('p',{'class':'g',role:'alert'}),b=el('button',{type:'submit',text:textoBoton});form.appendChild(aviso);form.appendChild(b);
-form.onsubmit=function(e){e.preventDefault();b.disabled=true;aviso.textContent='Guardando…';guardar().then(function(){$('hoja').querySelector('.cerrar').click()}).catch(function(x){b.disabled=false;aviso.textContent=x.message})};
+form.onsubmit=function(e){e.preventDefault();b.disabled=true;aviso.textContent='Guardando…';guardar().then(function(){$('hoja').querySelector('.cerrar').click();window.avisar&&avisar('Guardado en la hoja')}).catch(function(x){b.disabled=false;aviso.textContent=x.message})};
 f.appendChild(form);var h=$('hoja');if(h.hidden){h.hidden=false;document.body.style.overflow='hidden';history.pushState({hoja:1},'')}}
 var dec={type:'number',inputmode:'decimal',min:'0',step:'0.01'};
 function formOrden(c){var id=c.id||nuevo('O');hoja('Crear orden de trabajo',[{id:'o-cli',texto:'Cliente',valor:c.cliente||''},{id:'o-tra',texto:'Trabajo',valor:c.trabajo||''},
@@ -113,7 +113,7 @@ function celda(v){v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.rep
 var csv='﻿'+[cab.join(',')].concat(datosC.movimientos.map(function(m){return cab.map(function(c){return celda(m[c])}).join(',')})).join('\r\n');
 var a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'libro-caja-'+hoy()+'.csv'});document.body.appendChild(a);a.click();a.remove()}
 
-function guardar(c){pedir({que:'cotizacion',ident:c.ident,dir:c.dir,correo:c.correo,tel:c.tel,id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2)}).catch(function(){})}
+function guardar(c){pedir({que:'cotizacion',ident:c.ident,dir:c.dir,correo:c.correo,tel:c.tel,id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2)}).then(function(){window.avisar&&avisar('Cotización guardada')}).catch(function(){window.avisar&&avisar('La cotización no se guardó en la hoja',1)})}
 window.CONTA={guardar:guardar,orden:formOrden,cargar:cargar,csv:exportar};
 var tab=document.querySelector('.tab[data-v="Caja"]');if(tab)tab.addEventListener('click',cargar);
 })();
