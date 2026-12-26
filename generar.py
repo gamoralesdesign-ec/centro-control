@@ -1163,7 +1163,7 @@ def pintar(d, ahora, roles=None):
 
     vistas["Ajustes"] = [
         "<h2 class='titulo'>Configuración</h2>",
-        bloque("Mi cuenta", mi_cuenta()),
+        bloque("Mi perfil", mi_cuenta()),
         bloque("Asistente Gemini", ASISTENTE),
         bloque("Usuarios del panel", usuarios_panel()),
         bloque("Redes sociales", "<ul class='lista'>"
