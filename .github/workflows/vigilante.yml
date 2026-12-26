@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: "47 * * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/vigilante.yml"]
 
 permissions:
   actions: write
