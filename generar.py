@@ -62,7 +62,7 @@ CSS += (
     ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
     ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
     ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
-    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filtros button{min-height:40px;margin:0;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--papel);color:inherit;font:inherit;cursor:pointer}.filtros button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}.filtros.etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.filtros.etapas button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:8px 2px;line-height:1.25}.filtros.etapas b{font-size:20px}.filtros.etapas span{font-size:11px}.filtros.etapas small{color:inherit;opacity:.75;font-size:10px}.lista li[hidden]{display:none}.chip.tarde{background:#F6DCD5;color:#8A2D17}.resp{margin:14px 0}.resp label{display:block;font-weight:700}.resp textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}.resp div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.resp button{min-height:42px;margin:0}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
+    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filtros button{min-height:40px;margin:0;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--papel);color:inherit;font:inherit;cursor:pointer}.filtros button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}.filtros.etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.filtros.etapas button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:8px 2px;line-height:1.25}.filtros.etapas b{font-size:20px}.filtros.etapas span{font-size:11px}.filtros.etapas small{color:inherit;opacity:.75;font-size:10px}.lista li[hidden]{display:none}.paso{color:var(--texto2,inherit);font-weight:600}.paso.tarde{color:#B03A1E}.chip.tarde{background:#F6DCD5;color:#8A2D17}.resp{margin:14px 0}.resp label{display:block;font-weight:700}.resp textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}.resp div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.resp button{min-height:42px;margin:0}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
@@ -197,6 +197,37 @@ def espera(fecha, hoy):
     return f"<span class='chip{' tarde' if n > 7 else ''}'>{'hoy' if n <= 0 else f'hace {n} d'}</span>"
 
 
+def proximo(r, hoy):
+    """Siguiente paso anotado; en rojo si la fecha ya pasó."""
+    accion = str(r.get("proxima_accion", "") or "").strip()
+    try:
+        f = dt.date.fromisoformat(str(r.get("proxima_fecha", ""))[:10])
+    except ValueError:
+        return ""
+    cuando = "hoy" if f == hoy else f"{f:%d/%m}"
+    return f"<br><small class='paso{' tarde' if f < hoy else ''}'>→ {e(accion)} · {cuando}</small>"
+
+
+def botones_etapa(tipo, **quien):
+    return anota("Próximo paso", "paso", de=tipo, **quien) + anota("Mover etapa", "etapa", de=tipo, **quien)
+
+
+def acciones_de_hoy(seg, ids, ops, hoy):
+    """Lo que toca hoy o está atrasado."""
+    ya = {r.get("id_oportunidad") for r in seg if r.get("id_oportunidad")}
+    filas = [(r, i, r.get("nombre", ""), r.get("canal", "")) for r, i in zip(seg, ids)]
+    filas += [(o, detalle(o.get("nombre") or o.get("servicio") or "Consulta", [("Canal", o.get("canal_origen", ""))],
+                          botones_etapa("op", id=o.get("id_oportunidad", ""))),
+               o.get("nombre") or o.get("servicio") or "Consulta", o.get("canal_origen", ""))
+              for o in ops if o.get("id_oportunidad") not in ya and str(o.get("estado", "")).lower() not in ("ganado", "perdido")]
+    tocan = sorted((x for x in filas if "" < str(x[0].get("proxima_fecha", ""))[:10] <= hoy.isoformat()),
+                   key=lambda x: str(x[0]["proxima_fecha"]))
+    if not tocan:
+        return "<p class='g'>Nada anotado para hoy. Abre una persona y toca «Próximo paso».</p>"
+    return "<ul class='lista'>" + "".join(
+        f"<li {toca(i)}>{logos_de(canal)} <b>{e(nombre)}</b>{proximo(r, hoy)}</li>" for r, i, nombre, canal in tocan) + "</ul>"
+
+
 def antiguedad(r):
     return (str(r.get("prioridad", "") or "9"), str(r.get("fecha", "") or "9999"))
 
@@ -211,7 +242,7 @@ def bandeja_mensajes(seg, ids, hoy):
         f"<button type='button' data-filtro='{e(v)}' aria-pressed='{'true' if not v else 'false'}'>{e(t)} <b>{n}</b></button>" for v, t, n in filtros) + "</div>"
     filas = "".join(
         f"<li {toca(i)} data-canal='{e(r.get('canal', '') or 'Sin dato')}'>{logos_de(r.get('canal', ''))} <b>{e(r.get('nombre', ''))}</b> "
-        f"{espera(r.get('fecha', ''), hoy)}<br><small>{e(r.get('motivo', ''))}</small></li>"
+        f"{espera(r.get('fecha', ''), hoy)}<br><small>{e(r.get('motivo', ''))}</small>{proximo(r, hoy)}</li>"
         for r, i in sorted(zip(seg, ids), key=lambda x: antiguedad(x[0])))
     return chips + bloque("Por responder", f"<ul class='lista'>{filas}</ul><p class='g'>Toca un nombre: verás la respuesta recomendada.</p>")
 
@@ -221,27 +252,36 @@ def embudo_ventas(seg, ids, ops, hoy):
     etapas = {"Por responder": [], "Consulta": [], "Cotizado": [], "Ganado": [], "Perdido": []}
     montos = dict.fromkeys(etapas, 0.0)
 
-    def tarjeta(etapa, n, canal, titulo, pie, fecha, monto=0.0):
+    def tarjeta(etapa, n, canal, titulo, pie, fecha, monto=0.0, paso=""):
         montos[etapa] += monto
         valor = f" · <b>USD {monto:,.0f}</b>" if monto else ""
         etapas[etapa].append(f"<li {toca(n)}>{logos_de(canal)} <b>{e(titulo)}</b> {espera(fecha, hoy) if etapa not in ('Ganado', 'Perdido') else ''}"
-                             f"<br><small>{e(pie)}{valor}</small></li>")
+                             f"<br><small>{e(pie)}{valor}</small>{paso}</li>")
 
     for r, i in sorted(zip(seg, ids), key=lambda x: antiguedad(x[0])):
         cotizado = any(p in str(r.get("motivo", "")).lower() for p in ("presupuesto", "cotizaci", "proforma"))
-        tarjeta("Cotizado" if cotizado else "Por responder", i, r.get("canal", ""), r.get("nombre", ""), r.get("motivo", ""), r.get("fecha", ""))
+        etapa = {"consulta": "Consulta", "cotizado": "Cotizado"}.get(str(r.get("etapa", "")).lower(),
+                                                                     "Cotizado" if cotizado else "Por responder")
+        op = next((o for o in ops if r.get("id_oportunidad") and o.get("id_oportunidad") == r.get("id_oportunidad")), {})
+        tarjeta(etapa, i, r.get("canal", ""), r.get("nombre", ""), r.get("motivo", ""), r.get("fecha", ""),
+                numero(op.get("monto_cotizado_usd")), proximo(r, hoy))
+    en_seguimiento = {r.get("id_oportunidad") for r in seg if r.get("id_oportunidad")}
     for o in reversed(ops):
+        if o.get("id_oportunidad") in en_seguimiento:
+            continue
         estado = str(o.get("estado", "")).lower()
         ganado = es_venta(o) or estado == "ganado"
         etapa = "Ganado" if ganado else "Perdido" if estado == "perdido" else "Cotizado" if o.get("fecha_cotizacion") else "Consulta"
         monto = numero(o.get("monto_contratado_usd")) if ganado else numero(o.get("monto_cotizado_usd"))
-        titulo = " · ".join(x for x in (str(o.get("servicio", "")), str(o.get("ciudad", ""))) if x) or "Consulta sin detalle"
+        titulo = str(o.get("nombre", "") or "") or " · ".join(x for x in (str(o.get("servicio", "")), str(o.get("ciudad", ""))) if x) or "Consulta sin detalle"
         canal, fecha = str(o.get("canal_origen", "")), o.get("fecha_cotizacion") or o.get("fecha_primer_contacto", "")
         n = detalle(titulo, [("Etapa", etapa), ("Canal", canal), ("Primer contacto", o.get("fecha_primer_contacto", "")),
                              ("Cotizado el", o.get("fecha_cotizacion", "")), ("Monto USD", f"{monto:,.2f}" if monto else ""),
                              ("Origen", o.get("fuente_atribucion", ""))],
-                    "" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", canal=canal))
-        tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha, monto)
+                    "" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", nombre=o.get("nombre", ""), canal=canal)
+                    + botones_etapa("op", id=o.get("id_oportunidad", "")))
+        tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha, monto,
+                "" if etapa in ("Ganado", "Perdido") else proximo(o, hoy))
 
     if not etapas["Perdido"]:
         etapas.pop("Perdido")
@@ -865,7 +905,8 @@ def pintar(d, ahora):
                        cuerpo=caja_respuesta(sugerir(r.get("nombre", ""), r.get("motivo", ""), r.get("fecha", ""), ahora.date()), r.get("motivo", ""),
                                              c.get("telefono", ""), r.get("canal", "").lower() == "whatsapp"),
                        accion=cotizar("Cotizar", nombre=r.get("nombre", ""), tel=c.get("telefono", ""), correo=c.get("correo", ""),
-                                               canal=r.get("canal", "")) + enlace_seg(r) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
+                                               canal=r.get("canal", "")) + enlace_seg(r)
+                              + botones_etapa("seg", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
 
     def det_cliente(r):
         return detalle(r.get("nombre", ""), [("Último trabajo", r.get("ultimo_trabajo", "")), ("Próxima acción", r.get("proxima_accion", "")),
@@ -987,6 +1028,7 @@ def pintar(d, ahora):
                    ids=[det_tarea(r, r.get("area", ""), [("Qué hacer", r.get("mejora", "")), ("Prioridad", r.get("prioridad", "")), ("Estado", r.get("estado", ""))]) for r in abiertas])),
         ],
     }
+    vistas["Hoy"].insert(1, de_modo(bloque("Acciones de hoy", acciones_de_hoy(seg, ids_seg, ops, ahora.date())), "comercial"))
     vistas["Mensajes"] = [bandeja_mensajes(seg, ids_seg, ahora.date())]
     vistas["Embudo"] = [embudo_ventas(seg, ids_seg, ops, ahora.date())]
     orden = ["Hoy", "Mensajes", "Embudo", "Ventas", "WhatsApp", "Redes", "Correo", "Caja", "Compras", "Inventario", "Mejoras"]
