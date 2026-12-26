@@ -111,6 +111,7 @@ function anotar(p) {
       });
       return { ok: true };
     }
+    if (p.que === 'cobro') return crearCobro(libro, p, hoy);
     if (p.que === 'paso') return proximoPaso(libro, p);
     if (p.que === 'etapa') return moverEtapa(libro, p, hoy);
     throw new Error('no sé anotar eso');
@@ -201,6 +202,36 @@ function moverEtapa(libro, p, hoy) {
   if (etapa === 'ganado' || etapa === 'perdido') seguimiento.estado = 'hecho';
   escribir(f.hoja, f.n, seguimiento);
   return { ok: true };
+}
+
+// Link de pago con tarjeta (PayPhone, API Link). El token lo guarda el dueño en
+// Configuración del proyecto > Propiedades del script: PAYPHONE_TOKEN (y PAYPHONE_STORE si PayPhone lo pide).
+function crearCobro(libro, p, hoy) {
+  var props = PropertiesService.getScriptProperties(), token = props.getProperty('PAYPHONE_TOKEN');
+  if (!token) throw new Error('sin-token');
+  var monto = Number(p.monto), concepto = texto(p.concepto || '', 90);
+  if (!(monto >= 1 && monto <= 20000)) throw new Error('monto no válido');
+  if (!concepto) throw new Error('escribe el concepto');
+  var centavos = Math.round(monto * 100), id = 'F' + Utilities.formatDate(new Date(), 'America/Guayaquil', 'yyMMddHHmmss');
+  // Fundiseños no cobra IVA: todo el valor va como base sin impuesto.
+  var cuerpo = { amount: centavos, amountWithoutTax: centavos, currency: 'USD', clientTransactionId: id,
+    reference: concepto, oneTime: true, expireIn: 72 };
+  var tienda = props.getProperty('PAYPHONE_STORE');
+  if (tienda) cuerpo.storeId = tienda;
+  var r = UrlFetchApp.fetch('https://pay.payphonetodoesposible.com/api/Links', {
+    method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + token },
+    payload: JSON.stringify(cuerpo), muteHttpExceptions: true });
+  var estado = r.getResponseCode(), url = '';
+  try { url = JSON.parse(r.getContentText()); } catch (e) { url = r.getContentText(); }
+  if (estado !== 200 || typeof url !== 'string' || !/^https:\/\/[^\s"<>]+$/.test(url)) {
+    throw new Error('PayPhone no creó el link (respuesta ' + estado + ')');
+  }
+  var hoja = libro.getSheetByName('LinksPago') || libro.insertSheet('LinksPago');
+  if (hoja.getLastRow() === 0) hoja.getRange(1, 1, 1, 6).setValues([['fecha', 'id', 'nombre', 'concepto', 'monto_usd', 'link']]);
+  var fila = hoja.getRange(hoja.getLastRow() + 1, 1, 1, 6);
+  fila.setNumberFormats([['@', '@', '@', '@', '0.00', '@']]);
+  fila.setValues([[hoy, id, texto(p.nombre || '', 80), concepto, monto, url]]);
+  return { ok: true, url: url };
 }
 
 function encabezados(hoja) {
