@@ -13,6 +13,8 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 HOJA = "1B-lt40hvFTuI0gmu4_NUDmQgJ1mSiJTsI16IEnmsc70"
+# Programa que valida el ingreso con Google o PIN. Es público: sin usuario válido no entrega nada.
+ACCESO_URL = "https://script.google.com/macros/s/AKfycbyT9oukjxkqjHjx58Qc-Sjb2_mMU6x1feALVLXlzdsuvqWNfq3ba3GUinSQhphNKOgP/exec"
 # La pestaña «Correo» la llena cada hora (sin el texto) el programa de operacion/nube/correo.
 PESTANAS = ["Seguimientos", "Contactos", "Oportunidades", "Tareas", "Programadas", "Redes", "Mejoras", "Correo", "Destacado", "Metas", "Consultas", "Facturas", "Ordenes", "Movimientos", "Publicaciones"]
 # La sal es fija para que cada equipo siga recordando la clave entre publicaciones.
@@ -1335,11 +1337,18 @@ PUERTA = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="vie
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px Arial,Helvetica,sans-serif;background:#233751;color:#F3EFE7}
 form{display:grid;gap:12px;width:min(320px,88vw);text-align:center}h1{font:400 30px Didot,'Bodoni 72',Georgia,serif;margin:0 0 6px;border-bottom:3px solid #A4825E;padding-bottom:12px}
 input,button{min-height:48px;padding:12px;border-radius:8px;border:1px solid #A4825E;font:inherit;font-size:16px}
-input{background:#FFFDF9;color:#202725}button{background:#F3EFE7;color:#233751;font-weight:700}small{color:#F0B48A;min-height:1em}
+input{background:#FFFDF9;color:#202725}button{background:#F3EFE7;color:#233751;font-weight:700}small{color:#F0B48A;min-height:1em}#conpin{display:grid;gap:12px}#conpin[hidden],#google[hidden],.o[hidden]{display:none}
+#otras{display:grid;gap:12px}#otras[hidden],#f[hidden]{display:none}#google{display:flex;justify-content:center;min-height:44px}
+.o{display:flex;align-items:center;gap:10px;font-size:12px;opacity:.7}.o:before,.o:after{content:"";flex:1;border-top:1px solid #A4825E}
+.enlace{background:none;border:0;color:#F3EFE7;text-decoration:underline;font-weight:400;font-size:13px;min-height:40px;cursor:pointer}
 .ver{position:relative;display:grid}.ver input{padding-right:54px;min-width:0}.ver button{position:absolute;right:2px;top:2px;bottom:2px;width:48px;min-height:0;padding:0;border:0;background:none;color:#233751;display:grid;place-items:center;cursor:pointer}</style>
-<body><form id="f"><h1>Fundiseños</h1><div class="ver"><input id="c" type="password" placeholder="Clave" aria-label="Clave" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus required>
+<body><form id="f"><h1>Fundiseños</h1><div id="otras" hidden><div id="google" hidden></div>
+<div id="conpin" hidden><div class="o" id="o1" hidden>o</div><input id="u" placeholder="Usuario" aria-label="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+<input id="p" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="PIN" aria-label="PIN" autocomplete="current-password"><button type="button" id="epin">Entrar con PIN</button></div>
+<button type="button" class="enlace" id="larga" aria-expanded="false">Usar la clave larga</button></div>
+<div id="conclave" style="display:grid;gap:12px"><div class="ver"><input id="c" type="password" placeholder="Clave" aria-label="Clave" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus required>
 <button type="button" id="ojo" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="raya" d="M4 4l16 16" style="display:none"/></svg></button></div>
-<button>Entrar</button><p style="margin:0;opacity:.7;font-size:12px">Este equipo recordará la clave. Úsalo solo en tus equipos.</p><small id="m"></small></form>
+<button>Entrar</button></div><p style="margin:0;opacity:.7;font-size:12px">Este equipo recordará la clave. Úsalo solo en tus equipos.</p><small id="m"></small></form>
 <script>
 var D=__DATOS__;
 function b(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
@@ -1351,6 +1360,25 @@ if(!await crypto.subtle.verify('HMAC',mk,b(D.mac),todo))throw 0;
 var ak=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-CBC',false,['decrypt']);
 var html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:iv},ak,ct));
 localStorage.setItem('cc',btoa(String.fromCharCode.apply(null,bits)));document.open();document.write(html);document.close()}
+var ACCESO=__ACCESO__;
+function $(i){return document.getElementById(i)}
+function aviso(t){$('m').textContent=t}
+function puente(c){return fetch(ACCESO,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()})}
+var MOTIVOS={datos:'Usuario, PIN o correo no autorizado',bloqueado:'Demasiados intentos. Espera 15 minutos.','sin-configurar':'El ingreso aún no está configurado'};
+async function entrar(pedido){aviso('Abriendo…');var r;try{r=await puente(pedido)}catch(x){return aviso('Sin conexión. Usa la clave larga.')}
+if(!r.clave)return aviso(MOTIVOS[r.error]||'No se pudo entrar. Usa la clave larga.');
+try{await abrir(await derivar(r.clave))}catch(x){aviso('La clave guardada en el programa no abre este panel')}}
+function porPin(){if(!$('u').value||!$('p').value)return aviso('Escribe usuario y PIN');entrar({op:'acceso-pin',usuario:$('u').value,pin:$('p').value})}
+$('epin').onclick=porPin;
+$('p').onkeydown=$('u').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();porPin()}};
+$('larga').onclick=function(){var oculta=$('conclave').style.display==='none';$('conclave').style.display=oculta?'grid':'none';this.setAttribute('aria-expanded',oculta);if(oculta)$('c').focus()};
+function ofrecer(i){if(!i.google&&!i.pin)return;
+$('otras').hidden=false;$('conclave').style.display='none';$('c').required=false;
+if(i.pin){$('conpin').hidden=false;$('o1').hidden=!i.google}
+if(i.google){var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=function(){
+google.accounts.id.initialize({client_id:i.google,callback:function(x){entrar({op:'acceso-google',credencial:x.credential})}});
+$('google').hidden=false;google.accounts.id.renderButton($('google'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'es',width:Math.min(320,innerWidth*.88)})};document.head.appendChild(s)}}
+if(ACCESO&&!localStorage.getItem('cc'))puente({op:'acceso-info'}).then(ofrecer).catch(function(){});
 document.getElementById('ojo').onclick=function(){var c=document.getElementById('c'),ver=c.type==='password';c.type=ver?'text':'password';
 this.setAttribute('aria-pressed',ver);this.setAttribute('aria-label',ver?'Ocultar la clave':'Mostrar la clave');document.getElementById('raya').style.display=ver?'':'none';c.focus()};
 document.getElementById('f').onsubmit=async function(ev){ev.preventDefault();var m=document.getElementById('m');m.textContent='Abriendo…';
@@ -1367,7 +1395,7 @@ def cifrar(texto, clave):
     b64 = lambda x: base64.b64encode(x).decode()
     datos = dict(sal=b64(SAL), iv=b64(iv), ct=b64(ct),
                  mac=b64(hmac.new(bits[32:], iv + ct, hashlib.sha256).digest()), vueltas=VUELTAS)
-    return PUERTA.replace("__DATOS__", json.dumps(datos))
+    return PUERTA.replace("__ACCESO__", json.dumps(os.environ.get("ACCESO_URL", ACCESO_URL))).replace("__DATOS__", json.dumps(datos))
 
 
 def main():
