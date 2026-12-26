@@ -62,7 +62,7 @@ CSS += (
     ".posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.post{border:1px solid var(--linea);border-radius:12px;overflow:hidden;background:#fff;align-self:start}"
     ".post header.cab{background:none;color:inherit;border:0;padding:10px;gap:10px}.cab div{flex:1;line-height:1.2}.cab small{display:block}.cab img{border-radius:50%}"
     ".arte{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.arte.vacio{display:grid;place-items:center;background:var(--marfil);color:#6B6458}.pie{padding:10px 12px}.pie summary{cursor:pointer;color:var(--tinta);padding:8px 0;font-weight:700}.pie p{margin:0 0 6px}"
-    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filtros button{min-height:40px;margin:0;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--papel);color:inherit;font:inherit;cursor:pointer}.filtros button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}.filtros.etapas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.filtros.etapas button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:8px 2px;line-height:1.25}.filtros.etapas b{font-size:20px}.filtros.etapas span{font-size:11px}.filtros.etapas small{color:inherit;opacity:.75;font-size:10px}.lista li[hidden]{display:none}.paso{color:var(--texto2,inherit);font-weight:600}.paso.tarde{color:#B03A1E}.chip.tarde{background:#F6DCD5;color:#8A2D17}.resp{margin:14px 0}.resp label{display:block;font-weight:700}.resp textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}.resp div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.resp button{min-height:42px;margin:0}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
+    "a.dato{display:block;text-decoration:none;color:inherit}a.dato:active{transform:scale(.97)}a.dato small{font-weight:400}.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filtros button{min-height:40px;margin:0;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:var(--papel);color:inherit;font:inherit;cursor:pointer}.filtros button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}.tablero{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;align-items:stretch;padding-bottom:12px}.col{flex:0 0 min(76vw,250px);scroll-snap-align:start;background:var(--papel);border:1px solid var(--linea);border-radius:14px;padding:8px;min-height:55vh}.col header{display:block;position:static;background:none;color:inherit;border:0;padding:4px 4px 8px;border-bottom:3px solid #A4825E;margin-bottom:8px}.col header small{display:block;opacity:.7}.col .cuantos{float:right;opacity:.7}.col ul{list-style:none;margin:0;padding:0;min-height:40vh}.trato{display:block;border:1px solid var(--linea);border-radius:12px;padding:10px;margin:0 0 8px;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:rgba(164,130,94,.08)}.trato small{display:block}.trato .pie{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px}.trato.origen-arrastre{opacity:.35}.trato.fantasma{position:fixed;z-index:60;pointer-events:none;transform:rotate(3deg);box-shadow:0 12px 30px rgba(0,0,0,.3);background:var(--papel);color:inherit;list-style:none}.col.encima{outline:3px dashed #A4825E;outline-offset:-3px}.arrastrando{scroll-snap-type:none}.lista li[hidden]{display:none}.paso{color:var(--texto2,inherit);font-weight:600}.paso.tarde{color:#B03A1E}.chip.tarde{background:#F6DCD5;color:#8A2D17}.resp{margin:14px 0}.resp label{display:block;font-weight:700}.resp textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-weight:400;font-size:15px;line-height:1.45;padding:10px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}.resp div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.resp button{min-height:42px;margin:0}.origen{list-style:none;margin:0;padding:0}.origen li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linea)}.origen li div{min-width:0}.origen small{display:block}.origen button{flex:none;min-height:40px;margin:0}.ultimos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.ultimo{border:1px solid var(--linea);border-radius:12px;padding:10px;min-width:0}.ultimo p{margin:0 0 8px}.ultimo .arte{border-radius:8px;margin-bottom:8px;aspect-ratio:1}.top{list-style:none;margin:0 0 8px;padding:0;counter-reset:t}.top li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea);counter-increment:t}.top li::before{content:counter(t);font-family:Didot,Georgia,serif;font-size:20px;color:var(--bronce);width:16px}.top li>div{flex:1;min-width:0;line-height:1.3}.top li div b{display:block;font-size:13px}.top small{display:block}.top li span{text-align:right}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis .dato{min-width:0;padding:10px 7px}.kpis b{font-size:clamp(15px,4.3vw,24px);white-space:nowrap}.barras.plata .fila{grid-template-columns:minmax(72px,28%) minmax(0,1fr) 88px}.barras.plata b{white-space:nowrap}"
     ".panel{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:stretch}.card h3{font-size:12px;font-weight:400;color:#6B6458;margin:14px 0 2px}@media(max-width:700px){.panel{grid-template-columns:1fr}}"
     ".mejor{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.mejor .arte{border-radius:10px}.mejor p{margin:0 0 8px}.mejor .datos{grid-template-columns:repeat(3,1fr)}@media(max-width:420px){.mejor{grid-template-columns:1fr}.mejor .arte{max-width:220px;margin:auto}}"
     ".lista{list-style:none;padding:0;margin:10px 0}.lista li{padding:8px 0;border-bottom:1px solid var(--linea)}"
@@ -252,11 +252,12 @@ def embudo_ventas(seg, ids, ops, hoy):
     etapas = {"Por responder": [], "Consulta": [], "Cotizado": [], "Ganado": [], "Perdido": []}
     montos = dict.fromkeys(etapas, 0.0)
 
-    def tarjeta(etapa, n, canal, titulo, pie, fecha, monto=0.0, paso=""):
+    def tarjeta(etapa, n, canal, titulo, pie, fecha, quien, monto=0.0, paso=""):
         montos[etapa] += monto
-        valor = f" · <b>USD {monto:,.0f}</b>" if monto else ""
-        etapas[etapa].append(f"<li {toca(n)}>{logos_de(canal)} <b>{e(titulo)}</b> {espera(fecha, hoy) if etapa not in ('Ganado', 'Perdido') else ''}"
-                             f"<br><small>{e(pie)}{valor}</small>{paso}</li>")
+        datos = "".join(f" data-{c}='{e(str(v))}'" for c, v in quien.items())
+        etapas[etapa].append(f"<li class='trato' {toca(n)}{datos} data-monto='{monto}'>{logos_de(canal)} <b>{e(titulo)}</b>"
+                             f"<small>{e(pie)}</small>{paso}<span class='pie'><b class='valor'>{f'USD {monto:,.0f}' if monto else ''}</b>"
+                             f"{espera(fecha, hoy) if etapa not in ('Ganado', 'Perdido') else ''}</span></li>")
 
     for r, i in sorted(zip(seg, ids), key=lambda x: antiguedad(x[0])):
         cotizado = any(p in str(r.get("motivo", "")).lower() for p in ("presupuesto", "cotizaci", "proforma"))
@@ -264,6 +265,7 @@ def embudo_ventas(seg, ids, ops, hoy):
                                                                      "Cotizado" if cotizado else "Por responder")
         op = next((o for o in ops if r.get("id_oportunidad") and o.get("id_oportunidad") == r.get("id_oportunidad")), {})
         tarjeta(etapa, i, r.get("canal", ""), r.get("nombre", ""), r.get("motivo", ""), r.get("fecha", ""),
+                {"de": "seg", "nombre": r.get("nombre", ""), "motivo": r.get("motivo", "")},
                 numero(op.get("monto_cotizado_usd")), proximo(r, hoy))
     en_seguimiento = {r.get("id_oportunidad") for r in seg if r.get("id_oportunidad")}
     for o in reversed(ops):
@@ -280,20 +282,15 @@ def embudo_ventas(seg, ids, ops, hoy):
                              ("Origen", o.get("fuente_atribucion", ""))],
                     "" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", nombre=o.get("nombre", ""), canal=canal)
                     + botones_etapa("op", id=o.get("id_oportunidad", "")))
-        tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha, monto,
+        tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha,
+                {"de": "op", "id": o.get("id_oportunidad", "")}, monto,
                 "" if etapa in ("Ganado", "Perdido") else proximo(o, hoy))
 
-    if not etapas["Perdido"]:
-        etapas.pop("Perdido")
-    primera = next((k for k, v in etapas.items() if v), "Por responder")
-    chips = "<div class='filtros etapas'>" + "".join(
-        f"<button type='button' data-etapa='{i}' aria-pressed='{'true' if k == primera else 'false'}'><b>{len(v)}</b><span>{k}</span>"
-        f"<small>{f'USD {montos[k]:,.0f}' if montos[k] else '&nbsp;'}</small></button>" for i, (k, v) in enumerate(etapas.items())) + "</div>"
-    listas = "".join(
-        f"<div data-lista='{i}'{'' if k == primera else ' hidden'}>"
-        + bloque(k, f"<ul class='lista'>{''.join(v)}</ul>" if v else "<p class='g'>Nada en esta etapa.</p>") + "</div>"
-        for i, (k, v) in enumerate(etapas.items()))
-    return chips + listas
+    columnas = "".join(
+        f"<section class='col' data-col='{k.lower()}'><header><b>{k}</b> <span class='cuantos'>{len(v)}</span>"
+        f"<small class='total'>USD {montos[k]:,.0f}</small></header><ul>{''.join(v)}</ul></section>" for k, v in etapas.items())
+    return ("<p class='g solo-puente'>Arrastra una tarjeta a otra etapa. En el teléfono, mantenla presionada un momento.</p>"
+            f"<div class='tablero'>{columnas}</div>")
 
 
 def caja_respuesta(texto, motivo, tel="", por_whatsapp=False):
@@ -1122,7 +1119,6 @@ generar({system_instruction:{parts:[{text:CIERRE+' Devuelve solo el mensaje.'}]}
 document.addEventListener('click',function(e){
 var b=e.target.closest('.filtros button');if(!b)return;var v=b.closest('.vista');
 [].forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',x===b)});
-if(b.dataset.etapa!==undefined){[].forEach.call(v.querySelectorAll('[data-lista]'),function(l){l.hidden=l.dataset.lista!==b.dataset.etapa});return}
 [].forEach.call(v.querySelectorAll('li[data-canal]'),function(l){l.hidden=!!b.dataset.filtro&&l.dataset.canal!==b.dataset.filtro})});
 document.addEventListener('keydown',function(e){
 if(e.key==='Escape')cerrar();
