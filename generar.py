@@ -1163,12 +1163,9 @@ def pintar(d, ahora, roles=None):
 
     vistas["Ajustes"] = [
         "<h2 class='titulo'>Configuración</h2>",
+        bloque("Mi cuenta", mi_cuenta()),
         bloque("Asistente Gemini", ASISTENTE),
         bloque("Usuarios del panel", usuarios_panel()),
-        bloque("Correo y anotaciones", "<p id='estado-puente' class='g'></p><p class='g'>Pega la llave de conexión una vez en cada equipo. "
-                "Se guarda solo aquí; con ella se lee y envía el correo y se anota en la hoja.</p>"
-                "<input id='llave-puente' type='password' placeholder='Llave de conexión' autocomplete='off' class='buscar'>"
-                "<button type='button' id='guardar-puente'>Guardar llave</button> <button type='button' id='quitar-puente' class='sec' hidden>Quitar de este equipo</button>"),
         bloque("Redes sociales", "<ul class='lista'>"
                + estado("instagram", "Instagram", True, "@fundisenos_gye, en Zernio")
                + estado("facebook", "Facebook", True, "Fundiseños, en Zernio")
@@ -1178,7 +1175,7 @@ def pintar(d, ahora, roles=None):
                + "</ul><p class='g'>Revisado el 25/12. Las cifras del panel aún se copian a mano. Para sumar una red, conéctala en el perfil Fundiseños de Zernio; "
                  "una cuenta adicional puede tener costo, revísalo antes.</p><p><a href='https://zernio.com' rel='noreferrer'>Abrir Zernio</a></p>"),
         bloque("Datos", f"<p>El panel se actualiza cada hora desde la hoja.</p><p><a href='https://docs.google.com/spreadsheets/d/{HOJA}/edit' rel='noreferrer'>Abrir la hoja</a></p>"
-               "<button class='sec' onclick=\"localStorage.removeItem('cc');localStorage.removeItem('gk');localStorage.removeItem('nombre');location.reload()\">Olvidar este equipo</button>"),
+               ""),
     ]
 
     if permitidas is not None:
@@ -1220,12 +1217,9 @@ def pintar(d, ahora, roles=None):
             f"<body>{''.join(partes)}</body></html>")
 
 
-ASISTENTE = """<div id="sinllave"><p class="g">Pega tu llave de Gemini. Se guarda solo en este equipo y no se publica.
-Al conversar, tu voz, los nombres de clientes, sus pendientes y los asuntos del correo se envían a Google.</p>
-<input id="gk" type="password" placeholder="Llave de Gemini" autocomplete="off"><button id="guardar">Guardar llave</button></div>
-<div id="conllave" hidden><p class="g">Chat, nota de voz y conversación en vivo. También se abre con la bolita de la esquina.</p>
-<button id="abrirIA">Abrir asistente</button><button id="quitar" class="sec">Quitar la llave</button></div>
-<p class="g">Cómo te llamo al saludar (se guarda solo en este equipo).</p><input id="minombre" type="text" placeholder="Tu nombre" autocomplete="given-name">"""
+ASISTENTE = """<p class="g">Chat, nota de voz y conversación en vivo. Al conversar, tu voz, los nombres de clientes, sus pendientes y los asuntos del correo se envían a Google.</p>
+<div id="sinllave"><p class="g">Todavía no está activado. Lo activa el administrador una sola vez, para todos.</p></div>
+<div id="conllave" hidden><button id="abrirIA">Abrir asistente</button></div>"""
 
 # Las pestañas y lo que en la Mac resuelve servidor.py, aquí lo resuelve el navegador
 GUION = r"""<script>
@@ -1249,7 +1243,7 @@ document.addEventListener('click',function(e){
 var b=e.target.closest('.resp button');if(!b)return;var t=b.closest('.resp').querySelector('textarea'),que=b.dataset.r;
 if(que==='copiar'){navigator.clipboard.writeText(t.value).then(function(){b.textContent='Copiado'},function(){t.select()});return}
 if(que==='wa'){window.open('https://wa.me/'+b.dataset.tel+'?text='+encodeURIComponent(t.value),'_blank','noopener');return}
-if(!llave()){b.textContent='Pon tu llave de Gemini en Ajustes';return}
+if(!llave()){b.textContent='El asistente aún no está activado';return}
 b.disabled=true;b.textContent='Pensando…';
 generar({system_instruction:{parts:[{text:CIERRE+' Devuelve solo el mensaje.'}]},contents:[{role:'user',parts:[{text:sinTel('Situación: '+t.dataset.motivo+'\nBorrador: '+t.value+'\nEscribe otra versión.')}]}],generationConfig:{temperature:0.8}})
 .then(function(r){var x=partesDe(r).filter(function(p){return !p.thought}).map(function(p){return p.text||''}).join('').trim();if(x)t.value=x;b.textContent='Otra versión'})
@@ -1266,10 +1260,6 @@ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-d]'
 
 var llave=function(){return localStorage.getItem('gk')||''};
 $('sinllave').hidden=!!llave();$('conllave').hidden=!llave();
-$('minombre').value=localStorage.getItem('nombre')||'';
-$('minombre').onchange=function(){var n=this.value.trim().slice(0,30);if(n)localStorage.setItem('nombre',n);else localStorage.removeItem('nombre')};
-$('guardar').onclick=function(){var k=$('gk').value.trim();if(k){localStorage.setItem('gk',k);location.reload()}};
-$('quitar').onclick=function(){localStorage.removeItem('gk');location.reload()};
 $('abrirIA').onclick=function(){$('fab').click()};
 
 var CIERRE='Cuando haya que responder a un cliente (mensaje, comentario o seguimiento), escribe en español de Ecuador, de usted, un mensaje corto orientado a cerrar la venta: responde lo que pide y termina con un solo siguiente paso concreto (medidas y foto, visita, cotización o anticipo), ofreciendo dos opciones. Nunca inventes precios, plazos ni descuentos. El taller queda en Colinas de la Alborada, Guayaquil. Fundiseños no cobra IVA.';
@@ -1354,7 +1344,7 @@ throw new Error('no pude abrir la voz en vivo ('+errores.join(' | ')+')')}
 async function api(d){
 if(d.op==='catalogo')return {herramientas:HERRAMIENTAS,ia:{conectada:!!llave(),proveedor:'gemini',modelo:llave()?MODELOS[0]:''}};
 if(d.op==='consulta')return {datos:consultar(String(d.consulta||''))};
-if(!llave())throw new Error('pega tu llave de Gemini en Ajustes');
+if(!llave())throw new Error('el asistente aún no está activado');
 if(d.op==='preguntar')return preguntar(d);
 if(d.op==='transcribir')return transcribir(d);
 if(d.op==='ia_live_token')return tokenVivo(d);
@@ -1393,18 +1383,24 @@ USUARIOS = """<p class='g'>Solo el administrador. Escribe tu PIN para ver y camb
 <label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='contabilidad'> <span><b>Contabilidad</b> · ventas, caja, compras, inventario</span></label>
 <label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='admin'> <span><b>Administrador</b> · ve todo</span></label></fieldset>
 <button type='button' id='ad-guardar'>Guardar usuario</button>
-<p class='g'>Al cambiar roles o quitar un usuario, un equipo donde ya entró sigue recordando lo que tenía.</p></div>
+<p class='g'>Al cambiar roles o quitar un usuario, un equipo donde ya entró sigue recordando lo que tenía.</p>
+<p class='g'><b>Asistente para todos.</b> <span id='ad-ia-estado'></span> Cada persona que ingrese lo tendrá activo.</p>
+<input id='ad-ia' type='password' placeholder='Llave de Gemini' aria-label='Llave de Gemini' autocomplete='off' class='buscar'>
+<button type='button' id='ad-ia-ok'>Guardar llave</button> <button type='button' id='ad-ia-no' class='sec'>Eliminar</button></div>
 <script>(function(){var U=__ACCESO__,$=function(i){return document.getElementById(i)},GENTE=[],JEFE='';
 var NOMBRES={admin:'Administrador',ventas:'Ventas',marketing:'Marketing',contabilidad:'Contabilidad'};
 var MOTIVOS={datos:'PIN de administrador incorrecto',bloqueado:'Demasiados intentos. Espera 15 minutos.',nombre:'Usuario: de 3 a 20 letras o números, sin espacios',
-'pin-debil':'Usa de 6 a 12 números, sin repetir uno solo ni seguidos',admin:'El administrador no se puede quitar','sin-roles':'Marca al menos un rol'};
+ia:'Esa llave de Gemini no parece completa','pin-debil':'Usa de 6 a 12 números, sin repetir uno solo ni seguidos',admin:'El administrador no se puede quitar','sin-roles':'Marca al menos un rol'};
 var cajas=[].slice.call(document.querySelectorAll('#ad-roles input'));
+$('ad-ia').value=localStorage.getItem('gk')||'';
+$('ad-ia-ok').onclick=function(){var v=$('ad-ia').value.trim();if(!v){$('ad-m').textContent='Pega la llave de Gemini';return}pedir({accion:'ia-guardar',llave:v},'Asistente activado para todos',function(){localStorage.setItem('gk',v)})};
+$('ad-ia-no').onclick=function(){if(confirm('¿Quitar el asistente para todos?'))pedir({accion:'ia-quitar'},'Llave eliminada',function(){localStorage.removeItem('gk');$('ad-ia').value=''})};
 function pedir(extra,hecho,despues){var c={op:'acceso-admin',pin:$('ad-pin').value};for(var k in extra)c[k]=extra[k];
 if(!c.pin){$('ad-m').textContent='Escribe tu PIN';return}$('ad-m').textContent='Un momento…';
 fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){
 if(r.error){$('ad-m').textContent=MOTIVOS[r.error]||'No se pudo. Intenta otra vez.';return}pintar(r);$('ad-m').textContent=hecho||'';if(despues)despues(r)}).catch(function(){$('ad-m').textContent='Sin conexión. Intenta otra vez.'})}
 function boton(t,f){var x=document.createElement('button');x.type='button';x.className='sec';x.textContent=t;x.style.marginLeft='8px';x.onclick=f;return x}
-function pintar(r){GENTE=r.usuarios;JEFE=r.admin;$('ad-zona').hidden=false;var l=$('ad-lista');l.textContent='';r.usuarios.forEach(function(p){
+function pintar(r){$('ad-ia-estado').textContent=r.ia?'Activado.':'Sin activar.';GENTE=r.usuarios;JEFE=r.admin;$('ad-zona').hidden=false;var l=$('ad-lista');l.textContent='';r.usuarios.forEach(function(p){
 var li=document.createElement('li'),b=document.createElement('b');b.textContent=p.nombre;li.appendChild(b);
 li.appendChild(document.createTextNode(' · '+(p.roles.map(function(x){return NOMBRES[x]}).join(', ')||'sin rol, no puede entrar')));
 if(p.nombre!==JEFE){li.appendChild(document.createElement('br'));li.appendChild(boton('Editar',function(){$('ad-u').value=p.nombre;$('ad-n').value='';cajas.forEach(function(c){c.checked=p.roles.indexOf(c.value)>=0});
@@ -1419,6 +1415,36 @@ pedir({accion:'guardar',usuario:u,nuevo:n,roles:roles},'Guardado: '+u,function()
 
 def usuarios_panel():
     return USUARIOS.replace("__ACCESO__", json.dumps(os.environ.get("ACCESO_URL", ACCESO_URL)))
+
+
+CUENTA = """<p class='g' id='yo-quien'></p>
+<label class='g' for='yo-nombre'>Cómo te llamo al saludar</label><input id='yo-nombre' autocomplete='given-name' maxlength='30' class='buscar'>
+<button type='button' id='yo-nombre-ok'>Guardar</button> <button type='button' id='yo-nombre-no' class='sec'>Eliminar</button>
+<div id='yo-pin'><p class='g'>Cambiar mi PIN</p>
+<input id='yo-actual' type='password' inputmode='numeric' maxlength='12' placeholder='PIN actual' aria-label='PIN actual' autocomplete='current-password' class='buscar'>
+<input id='yo-nuevo' type='password' inputmode='numeric' maxlength='12' placeholder='PIN nuevo (6 a 12 números)' aria-label='PIN nuevo' autocomplete='new-password' class='buscar'>
+<button type='button' id='yo-pin-ok'>Guardar PIN</button></div>
+<p class='g' id='yo-m' role='status'></p><button type='button' id='yo-salir' class='sec'>Cerrar sesión</button>
+<script>(function(){var U=__ACCESO__,$=function(i){return document.getElementById(i)},yo={},k=(localStorage.getItem('pk')||'').split('|')[1]||'';
+try{yo=JSON.parse(localStorage.getItem('yo'))||{}}catch(e){}
+var NOMBRES={admin:'Administrador',ventas:'Ventas',marketing:'Marketing',contabilidad:'Contabilidad'};
+function salir(){['cc','cp','pk','gk','yo'].forEach(function(x){localStorage.removeItem(x)});location.replace(location.pathname)}
+// sesión vencida: se vuelve a la pantalla de ingreso
+if(k.length>64){var vence=Number(decodeURIComponent(k.slice(0,-64).replace(/../g,'%$&')).split('|')[1]);if(vence&&vence<Date.now())return salir()}
+$('yo-quien').textContent=yo.usuario?(yo.usuario==='*'?'Entraste con la clave del panel':'Usuario: '+yo.usuario)+' · '+(yo.roles||[]).map(function(r){return NOMBRES[r]}).join(', '):'Cierra sesión y vuelve a ingresar para conectar el correo y las anotaciones.';
+$('yo-pin').hidden=!yo.usuario||yo.usuario==='*'||yo.usuario.indexOf('@')>0;
+$('yo-nombre').value=localStorage.getItem('nombre')||'';
+$('yo-nombre-ok').onclick=function(){var n=$('yo-nombre').value.trim().slice(0,30);if(!n){$('yo-m').textContent='Escribe tu nombre';return}localStorage.setItem('nombre',n);$('yo-m').textContent='Nombre guardado'};
+$('yo-nombre-no').onclick=function(){localStorage.removeItem('nombre');$('yo-nombre').value='';$('yo-m').textContent='Nombre eliminado'};
+var MOTIVOS={datos:'El PIN actual no es correcto',bloqueado:'Demasiados intentos. Espera 15 minutos.','pin-debil':'Usa de 6 a 12 números, sin repetir uno solo ni seguidos',sesion:'Tu sesión venció. Cierra sesión y vuelve a entrar.'};
+$('yo-pin-ok').onclick=function(){var a=$('yo-actual').value,n=$('yo-nuevo').value;if(!a||!n){$('yo-m').textContent='Escribe el PIN actual y el nuevo';return}$('yo-m').textContent='Un momento…';
+fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'acceso-mi-pin',s:k,actual:a,nuevo:n}),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){
+$('yo-m').textContent=r.ok?'PIN cambiado':MOTIVOS[r.error]||'No se pudo. Intenta otra vez.';if(r.ok){$('yo-actual').value='';$('yo-nuevo').value=''}}).catch(function(){$('yo-m').textContent='Sin conexión. Intenta otra vez.'})};
+$('yo-salir').onclick=salir})();</script>"""
+
+
+def mi_cuenta():
+    return CUENTA.replace("__ACCESO__", json.dumps(os.environ.get("ACCESO_URL", ACCESO_URL)))
 
 
 PUERTA = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1473,7 +1499,10 @@ function puente(c){return fetch(ACCESO,{method:'POST',headers:{'Content-Type':'t
 var MOTIVOS={datos:'Usuario, PIN o correo no autorizado',bloqueado:'Demasiados intentos. Espera 15 minutos.','sin-configurar':'El ingreso aún no está configurado','sin-rol':'Tu usuario no tiene rol asignado. Pídelo al administrador.'};
 async function entrar(pedido){aviso('Abriendo…');var r;$('epin').disabled=true;try{r=await puente(pedido)}catch(x){return aviso('Sin conexión. Usa la clave larga.')}finally{$('epin').disabled=false}
 if(!r.clave)return aviso(MOTIVOS[r.error]||'No se pudo entrar. Usa la clave larga.');
-try{await abrir(await derivar(r.clave),r.paquete)}catch(x){aviso('La clave guardada en el programa no abre este panel')}}
+guardarSesion(r);try{await abrir(await derivar(r.clave),r.paquete)}catch(x){aviso('La clave guardada en el programa no abre este panel')}}
+// Lo que el panel necesita queda puesto al ingresar: nadie pega llaves.
+function guardarSesion(r){if(!r.sesion)return;localStorage.setItem('pk',ACCESO+'|'+r.sesion);localStorage.setItem('yo',JSON.stringify({usuario:r.usuario,roles:r.roles}));
+if(r.ia)localStorage.setItem('gk',r.ia)}
 function recordar(n){n=String(n||'').trim().split(/[ ._-]/)[0];if(n)localStorage.setItem('nombre',n.charAt(0).toUpperCase()+n.slice(1))}
 function porPin(){if(!$('u').value||!$('p').value)return aviso('Escribe usuario y PIN');recordar($('u').value);entrar({op:'acceso-pin',usuario:$('u').value,pin:$('p').value})}
 $('epin').onclick=porPin;
@@ -1493,7 +1522,9 @@ function ojo(boton,campo,raya,que){$(boton).onclick=function(){var c=$(campo),ve
 this.setAttribute('aria-pressed',ver);this.setAttribute('aria-label',(ver?'Ocultar ':'Mostrar ')+que);$(raya).style.display=ver?'':'none';c.focus()}}
 ojo('ojo','c','raya','la clave');ojo('ojop','p','rayap','el PIN');
 document.getElementById('f').onsubmit=async function(ev){ev.preventDefault();var m=document.getElementById('m');m.textContent='Abriendo…';
-try{await abrir(await derivar(document.getElementById('c').value))}catch(x){m.textContent='Clave incorrecta'}};
+var escrita=document.getElementById('c').value,bits=await derivar(escrita);
+if(ACCESO)try{var r=await puente({op:'acceso-clave',clave:escrita});if(r.sesion)guardarSesion(r)}catch(x){}
+try{await abrir(bits)}catch(x){m.textContent='Clave incorrecta'}};
 addEventListener('load',function(){setTimeout(function(){var g=localStorage.getItem('cc');if(g)abrir(b(g),localStorage.getItem('cp')||'').catch(function(){localStorage.removeItem('cc')})},0)});
 </script></body></html>"""
 
