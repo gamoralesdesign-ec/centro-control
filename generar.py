@@ -281,7 +281,7 @@ def embudo_ventas(seg, ids, ops, hoy):
                              ("Cotizado el", o.get("fecha_cotizacion", "")), ("Monto USD", f"{monto:,.2f}" if monto else ""),
                              ("Origen", o.get("fuente_atribucion", ""))],
                     "" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", nombre=o.get("nombre", ""), canal=canal)
-                    + botones_etapa("op", id=o.get("id_oportunidad", "")))
+                    + anota("Cobrar", "cobro", nombre=o.get("nombre", "")) + botones_etapa("op", id=o.get("id_oportunidad", "")))
         tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha,
                 {"de": "op", "id": o.get("id_oportunidad", "")}, monto,
                 "" if etapa in ("Ganado", "Perdido") else proximo(o, hoy))
@@ -322,9 +322,11 @@ def acciones():
     trazos = {
         "consulta": "<path d='M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z'/><path d='M12.5 8v7M9 11.5h7'/>",
         "venta": "<circle cx='12' cy='12' r='9'/><path d='M15 8.8c-.5-.9-1.6-1.5-3-1.5-1.700 0-3 .9-3 2.300 0 3.200 6 1.600 6 4.800 0 1.400-1.300 2.300-3 2.300-1.400 0-2.600-.6-3.100-1.600M12 5.500v13'/>",
+        "cobrar": "<rect x='3' y='6' width='18' height='13' rx='2'/><path d='M3 10h18M7 15h4'/>",
         "cotizar": "<path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/><path d='M14 3v5h5M9 13h6M9 17h4'/>",
     }
-    botones = (("data-anota='consulta'", "consulta", "Consulta"), ("data-anota='venta'", "venta", "Venta"), ("data-cotizar", "cotizar", "Cotizar"))
+    botones = (("data-anota='consulta'", "consulta", "Consulta"), ("data-anota='venta'", "venta", "Venta"), ("data-cotizar", "cotizar", "Cotizar"),
+               ("data-anota='cobro'", "cobrar", "Cobrar"))
     return "<div class='anotar solo-puente'>" + "".join(
         f"<button type='button' {a} class='atajo'><i><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' "
         f"stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>{trazos[i]}</svg></i><span>{t}</span></button>"
@@ -903,6 +905,7 @@ def pintar(d, ahora):
                                              c.get("telefono", ""), r.get("canal", "").lower() == "whatsapp"),
                        accion=cotizar("Cotizar", nombre=r.get("nombre", ""), tel=c.get("telefono", ""), correo=c.get("correo", ""),
                                                canal=r.get("canal", "")) + enlace_seg(r)
+                              + anota("Cobrar", "cobro", nombre=r.get("nombre", ""), tel=c.get("telefono", ""))
                               + botones_etapa("seg", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
 
     def det_cliente(r):
