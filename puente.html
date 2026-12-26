@@ -27,7 +27,7 @@ var URL_P=codigo.split('|')[0],llave=codigo.split('|')[1]||'';
 function enviar(cuerpo){cuerpo.k=llave;
 // text/plain evita la consulta previa del navegador, que Apps Script no atiende.
 return fetch(URL_P,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo),referrerPolicy:'no-referrer'})
-.then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error==='llave'?'La llave de conexión no es válida. Revísala en Ajustes.':r.error);return r})}
+.then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error==='llave'||r.error==='sesion'?'Tu sesión venció. En Ajustes, cierra sesión y vuelve a entrar.':r.error==='permiso'?'Tu rol no permite esta acción.':r.error);return r})}
 
 // Los pedidos de correo que salen a la vez viajan juntos.
 var cola=[];
