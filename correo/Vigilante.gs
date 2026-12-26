@@ -40,7 +40,7 @@ function vigilar() {
   var props = PropertiesService.getScriptProperties();
   var antes = props.getProperty('VIGIA_ESTADO') || '';
   var ultimo = Number(props.getProperty('VIGIA_AVISO') || 0);
-  var ahora = fallas.length ? 'falla' : '';
+  var ahora = fallas.length ? 'falla' : 'ok';   // nunca vacío: el editor no deja guardar propiedades vacías
   if (fallas.length && (antes !== 'falla' || Date.now() - ultimo > 12 * 3600000)) {
     avisar('Algo falla en el centro de control', fallas.join('\n') + '\n\n' + PANEL);
     props.setProperty('VIGIA_AVISO', String(Date.now()));
