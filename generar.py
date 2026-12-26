@@ -1400,3 +1400,4 @@ if __name__ == "__main__":
 
 # vistas.html: diseño de teléfono y computador.
 # Reconstrucción: llave de Zernio.
+# Reconstrucción: llave nueva de Zernio.
