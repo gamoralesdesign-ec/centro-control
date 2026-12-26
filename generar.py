@@ -216,12 +216,31 @@ def botones_etapa(tipo, **quien):
     return anota("Próximo paso", "paso", de=tipo, **quien) + anota("Mover etapa", "etapa", de=tipo, **quien)
 
 
+def editar_op(o):
+    return (anota("Editar", "editar", de="op", id=o.get("id_oportunidad", ""), nombre=o.get("nombre", ""), canal=o.get("canal_origen", ""),
+                  servicio=o.get("servicio", ""), ciudad=o.get("ciudad", ""), cotizado=o.get("monto_cotizado_usd", "") or "",
+                  contratado=o.get("monto_contratado_usd", "") or "", estado=o.get("estado", ""))
+            + anota("Eliminar", "eliminar", de="op", id=o.get("id_oportunidad", ""), nombre=o.get("nombre", "") or o.get("servicio", "")))
+
+
+def editar_seg(r):
+    quien = dict(de="seg", nombre=r.get("nombre", ""), motivo=r.get("motivo", ""))
+    return (anota("Editar", "editar", canal=r.get("canal", ""), prioridad=r.get("prioridad", ""), **quien)
+            + anota("Eliminar", "eliminar", **quien))
+
+
+def editar_cliente(r):
+    quien = dict(de="cli", nombre=r.get("nombre", ""), telefono=r.get("telefono", ""))
+    return (anota("Editar", "editar", correo=r.get("correo", ""), trabajo=r.get("ultimo_trabajo", ""), **quien)
+            + anota("Eliminar", "eliminar", **quien))
+
+
 def acciones_de_hoy(seg, ids, ops, hoy):
     """Lo que toca hoy o está atrasado."""
     ya = {r.get("id_oportunidad") for r in seg if r.get("id_oportunidad")}
     filas = [(r, i, r.get("nombre", ""), r.get("canal", "")) for r, i in zip(seg, ids)]
     filas += [(o, detalle(o.get("nombre") or o.get("servicio") or "Consulta", [("Canal", o.get("canal_origen", ""))],
-                          botones_etapa("op", id=o.get("id_oportunidad", ""))),
+                          botones_etapa("op", id=o.get("id_oportunidad", "")) + editar_op(o)),
                o.get("nombre") or o.get("servicio") or "Consulta", o.get("canal_origen", ""))
               for o in ops if o.get("id_oportunidad") not in ya and str(o.get("estado", "")).lower() not in ("ganado", "perdido")]
     tocan = sorted((x for x in filas if "" < str(x[0].get("proxima_fecha", ""))[:10] <= hoy.isoformat()),
@@ -284,8 +303,8 @@ def embudo_ventas(seg, ids, ops, hoy):
         n = detalle(titulo, [("Etapa", etapa), ("Canal", canal), ("Primer contacto", o.get("fecha_primer_contacto", "")),
                              ("Cotizado el", o.get("fecha_cotizacion", "")), ("Monto USD", f"{monto:,.2f}" if monto else ""),
                              ("Origen", o.get("fuente_atribucion", ""))],
-                    "" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", nombre=o.get("nombre", ""), canal=canal)
-                    + anota("Cobrar", "cobro", nombre=o.get("nombre", "")) + botones_etapa("op", id=o.get("id_oportunidad", "")))
+                    ("" if etapa in ("Ganado", "Perdido") else cotizar("Cotizar", nombre=o.get("nombre", ""), canal=canal)
+                     + anota("Cobrar", "cobro", nombre=o.get("nombre", "")) + botones_etapa("op", id=o.get("id_oportunidad", ""))) + editar_op(o))
         tarjeta(etapa, n, canal, titulo, f"{canal} · {o.get('fecha_primer_contacto', '')}", fecha,
                 {"de": "op", "id": o.get("id_oportunidad", "")}, monto,
                 "" if etapa in ("Ganado", "Perdido") else proximo(o, hoy))
@@ -955,6 +974,10 @@ def pintar(d, ahora, roles=None):
         permitidas = {v for r in roles for v in ROLES[r]["vistas"]}
         datos_rol = {p for r in roles for p in ROLES[r]["datos"]}
         d = {p: (filas if p in datos_rol else []) for p, filas in d.items()}
+    # lo eliminado desde el panel queda en la hoja, pero no se muestra ni se cuenta
+    d = {**d, "Oportunidades": [o for o in d["Oportunidades"] if str(o.get("estado", "")).lower() != "eliminado"],
+         "Seguimientos": [r for r in d["Seguimientos"] if str(r.get("estado", "")).lower() != "eliminado"],
+         "Contactos": [r for r in d["Contactos"] if not str(r.get("eliminado", "") or "").strip()]}
     seg = sorted((r for r in d["Seguimientos"] if r.get("estado", "").lower() == "pendiente"),
                  key=lambda r: r.get("prioridad", ""))
     telefonos = {r.get("nombre", "").lower(): r.get("telefono", "") for r in d["Contactos"]}
@@ -1028,11 +1051,11 @@ def pintar(d, ahora, roles=None):
                        accion=cotizar("Cotizar", nombre=r.get("nombre", ""), tel=c.get("telefono", ""), correo=c.get("correo", ""),
                                                canal=r.get("canal", "")) + enlace_seg(r)
                               + anota("Cobrar", "cobro", nombre=r.get("nombre", ""), tel=c.get("telefono", ""))
-                              + botones_etapa("seg", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")))
+                              + botones_etapa("seg", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")) + anota("Marcar como hecho", "seguimiento", nombre=r.get("nombre", ""), motivo=r.get("motivo", "")) + editar_seg(r))
 
     def det_cliente(r):
         return detalle(r.get("nombre", ""), [("Último trabajo", r.get("ultimo_trabajo", "")), ("Próxima acción", r.get("proxima_accion", "")),
-                                            ("Prioridad", r.get("prioridad", ""))], cotizar("Cotizar", nombre=r.get("nombre", ""), tel=r.get("telefono", ""), correo=r.get("correo", "")),
+                                            ("Prioridad", r.get("prioridad", ""))], cotizar("Cotizar", nombre=r.get("nombre", ""), tel=r.get("telefono", ""), correo=r.get("correo", "")) + editar_cliente(r),
                        cuerpo=caja_respuesta(f"Hola {(str(r.get('nombre', '')).split() or [''])[0]}, le saluda Fundiseños. Gracias por haber confiado en nosotros. "
                                              "Si tiene un portón, pasamano, pérgola u otro trabajo en metal por resolver, pasamos a tomar medidas. "
                                              "¿Le queda mejor esta semana o la próxima?", "Cliente anterior, volver a ofrecer una visita",
@@ -1502,7 +1525,8 @@ async function entrar(pedido){aviso('Abriendo…');var r;$('epin').disabled=true
 if(!r.clave)return aviso(MOTIVOS[r.error]||'No se pudo entrar. Usa la clave larga.');
 guardarSesion(r);try{await abrir(await derivar(r.clave),r.paquete)}catch(x){aviso('La clave guardada en el programa no abre este panel')}}
 // Lo que el panel necesita queda puesto al ingresar: nadie pega llaves.
-function guardarSesion(r){if(!r.sesion)return;localStorage.setItem('pk',ACCESO+'|'+r.sesion);localStorage.setItem('yo',JSON.stringify({usuario:r.usuario,roles:r.roles}));
+function guardarSesion(r){if(!r.sesion)return;sessionStorage.removeItem('fdSaludo');sessionStorage.removeItem('saludado');   // cada ingreso vuelve a saludar
+localStorage.setItem('pk',ACCESO+'|'+r.sesion);localStorage.setItem('yo',JSON.stringify({usuario:r.usuario,roles:r.roles}));
 if(r.ia)localStorage.setItem('gk',r.ia)}
 function recordar(n){n=String(n||'').trim().split(/[ ._-]/)[0];if(n)localStorage.setItem('nombre',n.charAt(0).toUpperCase()+n.slice(1))}
 function porPin(){if(!$('u').value||!$('p').value)return aviso('Escribe usuario y PIN');recordar($('u').value);entrar({op:'acceso-pin',usuario:$('u').value,pin:$('p').value})}
