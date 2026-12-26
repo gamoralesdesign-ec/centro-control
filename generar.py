@@ -1399,3 +1399,4 @@ if __name__ == "__main__":
 # Reconstrucción: datos para factura.
 
 # vistas.html: diseño de teléfono y computador.
+# Reconstrucción: llave de Zernio.
