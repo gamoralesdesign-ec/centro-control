@@ -19,7 +19,7 @@ function el(t,a,h){var n=document.createElement(t);for(var k in a||{}){if(k==='t
 function dinero(n){return 'USD '+Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
 function hoy(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Guayaquil'}).format(new Date())}
 function nuevo(l){return l+'-'+hoy().replace(/-/g,'').slice(2)+'-'+Math.random().toString(36).slice(2,8)}
-function pedir(datos){var k=(localStorage.getItem('pk')||'').split('|');if(!k[1])return Promise.reject(new Error('Conecta este equipo en Ajustes.'));
+function pedir(datos){var k=(localStorage.getItem('pk')||'').split('|');if(!k[1])return Promise.reject(new Error('Cierra sesión en Ajustes y vuelve a entrar.'));
 datos.k=k[1];datos.op='conta';
 return fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify(datos)}).then(function(r){return r.json()}).then(function(r){
 if(r.error)throw new Error(r.error==='operación desconocida'?'Falta actualizar el puente para activar la contabilidad.':r.error);datosC=r;pintar();return r})}
