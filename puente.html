@@ -126,8 +126,38 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest('.trato'
 // El clic que llega justo después de soltar no debe abrir la ficha.
 window.addEventListener('click',function(e){if(Date.now()-recien<400&&e.target.closest('.tablero')){e.stopPropagation();e.preventDefault()}},true);
 
+// Cobrar: PayPhone crea el link; en De Una se genera en su app y se pega aquí.
+function telWa(t){var d=String(t||'').replace(/\D/g,'');return d.length===10&&d.indexOf('09')===0?'593'+d.slice(1):d}
+function formCobro(d){abrirFicha('<h2>Cobrar</h2><form class="anota-f"><label for="c-nombre">Cliente</label><input id="c-nombre" maxlength="80">'
++'<label for="c-concepto">Concepto</label><input id="c-concepto" maxlength="90" required placeholder="Anticipo portón">'
++'<label for="c-monto">Valor (USD)</label><input id="c-monto" type="number" inputmode="decimal" min="1" max="20000" step="0.01" required>'
++'<fieldset class="fichas"><legend>Cómo paga</legend><label><input type="radio" name="c-medio" value="deuna" checked><span>De Una</span></label>'
++'<label><input type="radio" name="c-medio" value="tarjeta"><span>Tarjeta (PayPhone)</span></label></fieldset>'
++'<button type="submit">Preparar cobro</button></form><div id="c-listo" hidden></div>');
+$('c-nombre').value=d.nombre||'';var f=$('ficha').querySelector('form'),listo=$('c-listo');
+f.oninput=function(){listo.hidden=true};
+f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),monto=Number($('c-monto').value),concepto=$('c-concepto').value.trim(),nombre=$('c-nombre').value.trim();
+if(!concepto||!(monto>0))return;
+var medio=f.querySelector('[name=c-medio]:checked').value;
+if(medio==='deuna')return preparar(medio,'',nombre,concepto,monto,d.tel,'En Deuna Negocios escribe el valor y genera el cobro. Pega el link aquí; si solo tienes el QR, déjalo vacío y adjunta la foto en WhatsApp.');
+b.disabled=true;decir('Creando el link…');
+enviar({op:'anotar',que:'cobro',monto:monto,concepto:concepto,nombre:nombre}).then(function(r){b.disabled=false;preparar(medio,r.url,nombre,concepto,monto,d.tel,'Link creado: vale 72 horas y para un solo pago.')})
+.catch(function(x){$('tostada').hidden=true;b.disabled=false;preparar(medio,'',nombre,concepto,monto,d.tel,(x.message==='sin-token'||x.message==='no sé anotar eso')?'PayPhone aún no está conectado. Genera el link en PayPhone Business («Generar link de pago») y pégalo aquí.':'No se creó: '+x.message+'. Puedes generarlo en PayPhone Business y pegarlo aquí.')})}}
+function preparar(medio,url,nombre,concepto,monto,tel,aviso){var c=$('c-listo');if(!c)return;c.hidden=false;
+c.innerHTML='<p class="g" id="c-aviso"></p><label for="c-link">Link de pago</label><input id="c-link" type="url" placeholder="https://…"><label for="c-msg">Mensaje</label><textarea id="c-msg" rows="6"></textarea>'
++'<div class="anota-f"><button type="button" id="c-copiar" class="sec">Copiar</button> <button type="button" id="c-wa">Enviar por WhatsApp</button></div>';
+$('c-aviso').textContent=aviso;$('c-link').value=url;
+function armar(){var l=$('c-link').value.trim(),saludo=nombre?'Hola '+nombre.split(/[\s\/(]+/)[0]+', ':'Hola, ';
+$('c-msg').value=saludo+'le saluda Fundiseños. El valor a pagar por '+concepto+' es USD '+monto.toFixed(2)+'. '
++(l?'Puede pagarlo '+(medio==='deuna'?'con De Una':'con tarjeta')+' en este link: '+l:(medio==='deuna'?'Le comparto el código De Una para el pago.':'En un momento le envío el link de pago con tarjeta.'))+' Cuando pague, me confirma, por favor.'}
+armar();$('c-link').oninput=armar;
+$('c-copiar').onclick=function(){navigator.clipboard.writeText($('c-msg').value).then(function(){decir('Mensaje copiado.')},function(){decir('No se pudo copiar.')})};
+$('c-wa').onclick=function(){window.open('https://wa.me/'+telWa(tel)+'?text='+encodeURIComponent($('c-msg').value),'_blank','noopener')};
+c.scrollIntoView({block:'nearest'})}
+
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
+if(d.anota==='cobro')return formCobro(d);
 if(d.anota==='paso')return formPaso(d);
 if(d.anota==='etapa')return formEtapa(d);
 var datos=d.anota==='seguimiento'?{que:'seguimiento',nombre:d.nombre,motivo:d.motivo}:{que:'subido',red:d.red,fecha:d.fecha,tema:d.tema};
