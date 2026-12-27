@@ -1640,6 +1640,7 @@ def publicar(d, ahora, clave, sitio):
         (sitio / f"r-{'-'.join(roles)}.json").write_text(json.dumps(sellar(pintar(d, ahora, roles), clave_de_rol(clave, roles))), encoding="utf-8")
 
 
+# Publicado el 27/12: lo anotado se ve al instante en el embudo.
 def main():
     clave = os.environ.get("CLAVE_PANEL", "").strip()
     if len(clave) < 12:
