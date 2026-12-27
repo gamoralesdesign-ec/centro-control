@@ -43,9 +43,9 @@ if(!llave)return;
 document.body.classList.add('puente');
 
 var aviso;
-function decir(t){var n=$('tostada');n.textContent=t;n.hidden=false;clearTimeout(aviso);aviso=setTimeout(function(){n.hidden=true},5000)}
+function decir(t){var n=$('tostada');n.textContent=t;n.hidden=false;clearTimeout(aviso);aviso=setTimeout(function(){n.hidden=true},8000)}
 function anotar(datos,boton,hecho,mal){boton&&(boton.style.pointerEvents='none');decir('Anotando…');datos.op='anotar';
-enviar(datos).then(function(){decir('✓ Guardado en la hoja. Las cifras se recalculan en la próxima hora.');if(datos.que==='etapa')recordar(datos);hecho&&hecho()})
+enviar(datos).then(function(){var alta=datos.que==='consulta'||datos.que==='venta';decir(alta?'✓ Guardado. Ya aparece en Embudo → '+(datos.que==='venta'?'Ganado':'Consulta')+'.':'✓ Guardado en la hoja. Las cifras se recalculan en la próxima hora.');if(datos.que==='etapa')recordar(datos);if(alta)recienAnotado(datos);hecho&&hecho()})
 .catch(function(e){boton&&(boton.style.pointerEvents='');decir('No se anotó: '+e.message);mal&&mal()})}
 
 function formulario(tipo){var venta=tipo==='venta',canales=['WhatsApp','Instagram','Facebook','TikTok','Google','Sitio web','Biolink Instagram','Radio','Referido','Otro'];
@@ -94,6 +94,17 @@ var sis=$('estado-sis'),hecha=sis?Date.parse(sis.dataset.hecho.slice(0,19)+'-05:
 function recordar(d){var k=clave(d),m={k:k,e:d.etapa,m:d.etapa==='cotizado'||d.etapa==='ganado'?Number(d.monto):0,t:Date.now()};
 localStorage.setItem('mv',JSON.stringify(movidos().filter(function(x){return x.k!==k}).concat(m)));mover(m.k,m.e,m.m)}
 var vigentes=movidos().filter(function(x){return x.t>hecha});localStorage.setItem('mv',JSON.stringify(vigentes));vigentes.forEach(function(x){mover(x.k,x.e,x.m)});
+
+// Lo recién anotado se ve al instante; la tarjeta definitiva llega cuando el panel se vuelve a generar.
+function anotados(){try{return JSON.parse(localStorage.getItem('nv'))||[]}catch(e){return[]}}
+function pintarAnotado(a){var venta=a.que==='venta',col=document.querySelector('.col[data-col="'+(venta?'Ganado':'Consulta')+'"]');if(!col)return;
+var li=document.createElement('li');li.className='trato';li.dataset.cerrado='1';li.dataset.monto=a.monto||0;
+[['b',[a.servicio,a.ciudad].filter(Boolean).join(' · ')||'Consulta sin detalle'],['small',a.canal+' · recién anotado']].forEach(function(p){var x=document.createElement(p[0]);x.textContent=p[1];li.appendChild(x)});
+var pie=document.createElement('span');pie.className='pie';var val=document.createElement('b');val.className='valor';val.textContent=a.monto?'USD '+Math.round(a.monto).toLocaleString('en-US'):'';pie.appendChild(val);li.appendChild(pie);
+col.querySelector('ul').prepend(li);contar()}
+function recienAnotado(d){var a={que:d.que,canal:d.canal,servicio:d.servicio,ciudad:d.ciudad,monto:d.que==='venta'?Number(d.monto)||0:0,t:Date.now()};
+localStorage.setItem('nv',JSON.stringify(anotados().concat(a)));pintarAnotado(a)}
+var pendientes=anotados().filter(function(x){return x.t>hecha});localStorage.setItem('nv',JSON.stringify(pendientes));pendientes.forEach(pintarAnotado);
 
 var arr=null,recien=0;
 function empezar(t,x,y){if(t.dataset.cerrado)return null;return{t:t,x:x,y:y,activo:false,f:null,col:null}}
