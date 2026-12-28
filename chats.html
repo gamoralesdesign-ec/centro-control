@@ -180,7 +180,10 @@ r.comentarios.forEach(function(x){var d=nuevo('div','comentario'+(x.hijo?' hijo'
 if(x.responder&&!x.mio){var b=nuevo('button','btn','Responder');b.type='button';b.onclick=function(){destino=x;escribir('c'+x.id,'Respuesta pública a '+x.nombre,true);$('chats-texto').focus()};d.appendChild(b)}hilo.appendChild(d)})}).catch(falla(t,function(){abrirPost(p)}))}
 function ajustar(){var x=$('chats-texto');x.style.height='46px';if(x.value)x.style.height=Math.min(160,x.scrollHeight+2)+'px'}
 $('chats-texto').oninput=function(){if(actual)borradores[actual.clave]=this.value;ajustar()};
-$('chats-texto').onkeydown=function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)$('chats-enviar').click()}};
+// En teléfono o tableta Enter baja de línea y se envía con el botón.
+var TACTIL=matchMedia('(pointer:coarse)').matches;
+if(TACTIL){$('chats-texto').placeholder='Escribe tu respuesta';$('chats-texto').setAttribute('enterkeyhint','enter');$('chats-enviar').title='Enviar'}
+$('chats-texto').onkeydown=function(e){if(!TACTIL&&e.key==='Enter'&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)$('chats-enviar').click()}};
 $('chats-sugerir').onclick=function(){var b=this,t=turno,clave=actual.clave;
 var mensajes=destino?[{de:'cliente',texto:destino.texto}]:HILO.map(function(x){return {de:x.de,texto:x.texto}}).slice(-12);
 b.disabled=true;$('chats-aviso').textContent='Pensando…';
