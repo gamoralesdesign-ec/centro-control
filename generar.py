@@ -1754,3 +1754,4 @@ if __name__ == "__main__":
 # Bandeja: 27 dic 2026, las respuestas del agente aparecen con el chat abierto.
 # Bandeja: 27 dic 2026, la lista de conversaciones se actualiza sola.
 
+
