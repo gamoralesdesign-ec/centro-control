@@ -551,6 +551,21 @@ def leer_hoja():
     return d
 
 
+def ultimo_respaldo():
+    """Hora de la última copia correcta en el repositorio privado; vacío sin llave o si GitHub no responde."""
+    llave = os.environ.get("RESPALDO_TOKEN", "").strip()
+    if not llave:
+        return ""
+    req = Request("https://api.github.com/repos/gamoralesdesign-ec/fundisenos-respaldo/actions/workflows/respaldo.yml/runs?status=success&per_page=1",
+                  headers={"Authorization": "Bearer " + llave, "Accept": "application/vnd.github+json", "User-Agent": "panel"})
+    try:
+        with urlopen(req, timeout=30) as r:
+            return str(json.load(r)["workflow_runs"][0]["updated_at"])
+    except Exception as err:  # el panel sale igual; la tarjeta queda en amarillo
+        print("Respaldo sin comprobar:", type(err).__name__, getattr(err, "code", ""))
+        return ""
+
+
 ZERNIO = "https://zernio.com/api/v1/"
 ZERNIO_LEIDO = []  # [cuentas, publicaciones] si Zernio respondió en esta construcción
 
@@ -1243,7 +1258,7 @@ def pintar(d, ahora, roles=None):
         "Hoy": [f"<div data-modo='comercial'>{acciones()}</div>",
                 hoy_por_vista(d, ops, mes, meta_mes, len(seg), len(antiguos), len(wa_seg)),
                 "<section class='card' id='vivo' hidden></section>", panel,
-                f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}' data-zernio='{zernio_leido()}'></section>"],
+                f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}' data-zernio='{zernio_leido()}' data-respaldo='{ultimo_respaldo()}'></section>"],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
@@ -1328,7 +1343,7 @@ def pintar(d, ahora, roles=None):
         huecos = {"Correo": "<div id='bandeja'></div><div id='correo-copia'></div>",
                   "Caja": "<div id='conta' class='conta'></div>", "Compras": "<div id='compras' class='conta'></div>",
                   "Inventario": "<div id='inventario' class='conta'></div>",
-                  "Hoy": "<section id='vivo' hidden></section><section id='estado-sis' data-hecho='%s' data-zernio='%s' hidden></section>" % (ahora.isoformat(), zernio_leido())}
+                  "Hoy": "<section id='vivo' hidden></section><section id='estado-sis' data-hecho='%s' data-zernio='%s' data-respaldo='%s' hidden></section>" % (ahora.isoformat(), zernio_leido(), ultimo_respaldo())}
         for n in list(vistas):
             if n != "Ajustes" and n not in permitidas:
                 vistas[n] = [huecos.get(n, "")]
