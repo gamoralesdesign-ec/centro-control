@@ -297,6 +297,14 @@ pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;var nuevos
 // Se repinta ante cualquier mensaje nuevo, también del agente o del teléfono; nunca con una lectura atrasada.
 if(!u||(v&&((u.de===v.de&&u.texto===v.texto)||Date.parse(u.fecha)<Date.parse(v.fecha)-5000)))return;HILO=nuevos;c.ultimo=u.texto.slice(0,120);c.fecha=u.fecha;pintarLista();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
 if(c.red==='whatsapp'&&ventana()){$('chats-texto').disabled=$('chats-enviar').disabled=$('chats-sugerir').disabled=false;$('chats-aviso').textContent=''}}).catch(function(){})},20000);
+// La lista se refresca sola mientras la bandeja está a la vista; conserva lo ya cargado y la posición.
+var VISTO='';
+setInterval(function(){if(caja.hidden||document.hidden||modo!=='mensajes'||!CHATS.length||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;
+pedir({}).then(function(r){var firma=JSON.stringify(r.chats);if(firma===VISTO||modo!=='mensajes')return;VISTO=firma;
+var antes={},estan={};CHATS.forEach(function(c){antes[c.id]=c});
+var primeros=r.chats.map(function(n){estan[n.id]=1;return antes[n.id]?Object.assign(antes[n.id],n):n});
+var resto=CHATS.filter(function(c){return !estan[c.id]});if(!resto.length)sigue=r.cursor;CHATS=primeros.concat(resto);
+var y=lista.scrollTop;pintarLista();lista.scrollTop=y}).catch(function(){})},30000);
 [].forEach.call(document.querySelectorAll('#chats-modo button'),function(b){b.onclick=function(){modo=b.dataset.m;red='';abierto='';turno++;
 [].forEach.call(document.querySelectorAll('#chats-modo button'),function(x){x.setAttribute('aria-pressed',x===b)});
 caja.classList.remove('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera(modo==='mensajes'?'Conversación':'Comentarios','','','');hilo.textContent='';hilo.appendChild(nuevo('p','nada',modo==='mensajes'?'Elige una conversación.':'Elige una publicación.'));
