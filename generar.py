@@ -982,8 +982,39 @@ def dia_plan(r):
         return None
 
 
+def detectar_publicadas(filas, publicaciones):
+    """Cruza el calendario con lo que de verdad salió (mismo día y red). Las historias no cuentan."""
+    reales = {}
+    for p in publicaciones:
+        if p.get("tipo") != "Historia":
+            reales.setdefault((str(p.get("fecha", ""))[:10], p.get("red")), str(p.get("enlace", "")))
+    for r in filas:
+        f = dia_plan(r)
+        if r.get("seccion") != "Calendario" or not f:
+            continue
+        redes = [x for x in ("Instagram", "Facebook", "TikTok") if x.lower() in str(r.get("canal", "")).lower()]
+        r["_salio"] = {x: reales[(f.isoformat(), x)] for x in redes if (f.isoformat(), x) in reales}
+        r["_falta"] = [x for x in redes if x not in r["_salio"]]
+
+
+def detectada(r):
+    return bool(r.get("_salio")) and not r.get("_falta")
+
+
 def publicada(r):
-    return str(r.get("estado", "")).strip().lower() == "publicada"
+    return detectada(r) or str(r.get("estado", "")).strip().lower() == "publicada"
+
+
+def estado_real(r, f, hoy):
+    """Lo que se comprobó en las redes, escrito bajo cada publicación."""
+    salio, falta = r.get("_salio") or {}, r.get("_falta") or []
+    if salio:
+        vistas = " y ".join(f"<a href='{e(u)}' target='_blank' rel='noreferrer'>{x}</a>" if u.startswith("https://") else x
+                            for x, u in salio.items())
+        return f"<small class='real'>Detectada en {vistas}{'. No se ve en ' + ' ni '.join(falta) if falta else ''}</small>"
+    if falta and f < hoy and not publicada(r):
+        return "<small class='real falta'>No se detectó en redes</small>"
+    return ""
 
 
 def datos_plan(r):
@@ -1003,8 +1034,10 @@ def pieza_plan(r, hoy):
     clases = " ".join(c for c, si in (("pasada", f < hoy), ("hecha", hecha)) if si)
     return (f"<li class='{clases}'{datos_plan(r)}><span class='fecha'><b>{f.day}</b><small>{DIAS[f.weekday()]} · {MESES[f.month - 1][:3]}</small></span>"
             f"<span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small><small>{logos_de(canal)} {e(canal)}</small>"
-            f"<span class='plan-botones solo-puente'><button type='button' data-plan='hecho' aria-pressed='{str(hecha).lower()}'>"
-            f"{'✓ Publicada' if hecha else 'Marcar publicada'}</button><button type='button' data-plan='editar'>Editar</button></span></span></li>")
+            f"{estado_real(r, f, hoy)}<span class='plan-botones solo-puente'>"
+            + ("" if detectada(r) else f"<button type='button' data-plan='hecho' aria-pressed='{str(hecha).lower()}'>"
+               f"{'✓ Publicada' if hecha else 'Marcar publicada'}</button>")
+            + f"<button type='button' data-plan='editar'>Editar</button></span></span></li>")
 
 
 def plan_marketing(filas, hoy):
@@ -1119,6 +1152,7 @@ def pintar(d, ahora, roles=None):
         ("alcance", cifra.get("IG + FB, alcance (30 d)")), ("publicaciones", cifra.get("IG + FB, publicaciones (30 d)")),
         ("interacción", cifra.get("IG + FB, interacción (30 d)"))) if v)
     DETALLES.clear()
+    detectar_publicadas(d["Plan"], d["Publicaciones"])
     ultimas_redes, mejores_redes = historial_redes(d["Publicaciones"], d["Programadas"])
     contacto = {str(r.get("nombre", "")).lower(): r for r in d["Contactos"]}
 
