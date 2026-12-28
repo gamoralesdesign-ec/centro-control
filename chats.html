@@ -99,6 +99,8 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 #chats .tiempos .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#chats .tiempos .kpi{border:1px solid var(--l);border-radius:14px;padding:12px;background:var(--f);display:flex;flex-direction:column;gap:2px}#chats .tiempos .kpi b{font-size:28px}#chats .tiempos .kpi small,#chats .tiempos .kpi span,#chats .tiempos .nota-t{font-size:12px;opacity:.75}
 #chats .tiempos h3{margin:10px 0 0;font-size:15px}#chats .tiempos .barra-t{display:grid;grid-template-columns:96px 1fr 36px;align-items:center;gap:8px;font-size:13px}#chats .tiempos .via{height:14px}#chats .tiempos .via i{display:block;height:100%;border-radius:0 4px 4px 0;background:#A4825E}
 #chats .tiempos .fila-t{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;text-align:left;font:inherit;font-size:14px;color:var(--t);background:var(--f);border:1px solid var(--l);border-radius:10px;padding:9px 11px}#chats .tiempos button.fila-t:not(:disabled){cursor:pointer}
+#chats .globo .adj{margin:2px 0}#chats .adj-foto img,#chats .adj-video{display:block;max-width:min(260px,100%);max-height:300px;width:auto;height:auto;border-radius:10px}#chats .adj-audio{display:block;width:250px;max-width:100%}
+#chats .adj-ver,#chats .adj-doc{display:inline-block;font:inherit;font-weight:600;color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none}
 </style>
 <button type="button" id="chats-abrir" hidden>Bandeja</button>
 <div id="chats" role="dialog" aria-modal="true" aria-label="Bandeja de mensajes y comentarios" hidden>
@@ -247,7 +249,28 @@ function ventana(){var ultimo=HILO.filter(function(x){return x.de==='cliente'}).
 function globos(mensajes,cursor){var caja_=document.createDocumentFragment(),dia='';
 if(cursor)caja_.appendChild(boton('Ver anteriores',function(){var b=this,t=turno;b.disabled=true;pedir({id:actual.id,cuenta:actual.cuenta,cursor:cursor}).then(function(x){if(t!==turno)return;var alto=hilo.scrollHeight;b.remove();hilo.insertBefore(globos(x.mensajes.slice().reverse(),x.cursor),hilo.firstChild);hilo.scrollTop=hilo.scrollHeight-alto}).catch(function(){b.disabled=false})}));
 mensajes.forEach(function(x){var d=fecha(x.fecha,{weekday:'long',day:'numeric',month:'long'});if(d!==dia){dia=d;var s=nuevo('div','dia');s.appendChild(nuevo('span','',d));caja_.appendChild(s)}
-var g=nuevo('div','globo '+x.de,x.texto);g.appendChild(nuevo('small','',fecha(x.fecha,{hour:'2-digit',minute:'2-digit'})));caja_.appendChild(g)});return caja_}
+var g=nuevo('div','globo '+x.de,x.texto);(x.adjuntos||[]).forEach(function(a){g.appendChild(adjuntoDe(a,actual.cuenta))});g.appendChild(nuevo('small','',fecha(x.fecha,{hour:'2-digit',minute:'2-digit'})));caja_.appendChild(g)});return caja_}
+// Fotos: se muestran solas. Videos, audios y documentos: al tocarlos. Lo descargado se reutiliza.
+function firmaAdj(m){return (m.adjuntos||[]).map(function(a){return a.medio||a.url}).join()}
+var ARCHIVOS={},cola=Promise.resolve();
+var SEGUROS=/^(image\/(jpeg|png|webp|gif)|video\/(mp4|3gpp|quicktime|webm)|audio\/[\w.+-]+|application\/pdf)$/;
+function bajar(a,cuenta){if(!ARCHIVOS[a.medio])ARCHIVOS[a.medio]=pedir({que:'archivo',medio:a.medio,cuenta:cuenta}).then(function(r){
+var b=atob(r.datos),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var tipo=String(r.tipo||a.mime).split(';')[0].trim();if(!SEGUROS.test(tipo))tipo='application/octet-stream';
+return {url:URL.createObjectURL(new Blob([u],{type:tipo})),tipo:tipo}}).catch(function(e){delete ARCHIVOS[a.medio];throw e});return ARCHIVOS[a.medio]}
+function vista(url,clase,nombre){var v;
+if(clase==='image'){v=nuevo('a','adj-foto');v.href=url;v.target='_blank';v.rel='noopener noreferrer';var i=nuevo('img');i.alt='Foto';i.referrerPolicy='no-referrer';i.onload=function(){if(hilo.scrollHeight-hilo.scrollTop-hilo.clientHeight<i.height+80)hilo.scrollTop=hilo.scrollHeight};i.src=url;v.appendChild(i)}
+else if(clase==='video'||clase==='audio'){v=nuevo(clase,'adj-'+clase);v.controls=true;v.preload='metadata';v.playsInline=true;v.src=url}
+else{v=nuevo('a','adj-doc','📄 '+(nombre||'Abrir documento'));v.href=url;v.target='_blank';v.rel='noopener noreferrer';if(!/^https:/.test(url))v.download=nombre||'documento'}
+return v}
+function adjuntoDe(a,cuenta){var clase=a.tipo==='sticker'?'image':a.tipo==='voice'?'audio':a.tipo;if(['image','video','audio'].indexOf(clase)<0)clase='file';
+var z=nuevo('div','adj'),nombre={image:'foto',video:'video',audio:'audio',file:'documento'}[clase];
+if(a.url){z.appendChild(vista(a.url,clase,a.nombre));return z}
+if(!a.medio){z.appendChild(nuevo('small','','No se puede ver este archivo aquí.'));return z}
+var b=nuevo('button','adj-ver',(clase==='video'||clase==='audio'?'▶ ':'')+'Ver '+nombre);b.type='button';
+var cargarlo=function(){b.disabled=true;b.textContent='Cargando '+nombre+'…';return bajar(a,cuenta).then(function(f){z.textContent='';z.appendChild(vista(f.url,clase,a.nombre))}).catch(function(e){b.disabled=false;b.textContent='Reintentar: '+e.message})};
+b.onclick=cargarlo;z.appendChild(b);
+if(clase==='image'){var t=turno;cola=cola.then(function(){return t===turno?cargarlo():null})}
+return z}
 function cabecera(titulo,sub,enlace,llamar){var t=$('chats-titulo');t.textContent=titulo;if(sub)t.appendChild(nuevo('small','',sub));
 $('chats-wa').hidden=!enlace;if(enlace)$('chats-wa').href=enlace;$('chats-llamar').hidden=!llamar;if(llamar)$('chats-llamar').href=llamar}
 function ponerLogo(r){var l=logo(r,'titulo-red'),x=$('chats-titulo');if(l)x.insertBefore(l,x.firstChild)}
@@ -280,7 +303,7 @@ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();z.hidden=true;z.data
 if((e.key==='Enter'&&!e.shiftKey&&!TACTIL)||e.key==='Tab'){e.preventDefault();if(primera)primera.click();return}}
 if(!TACTIL&&e.key==='Enter'&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)$('chats-enviar').click()}};
 $('chats-sugerir').onclick=function(){var b=this,t=turno,clave=actual.clave;
-var mensajes=destino?[{de:'cliente',texto:destino.texto}]:HILO.map(function(x){return {de:x.de,texto:x.texto}}).slice(-12);
+var mensajes=destino?[{de:'cliente',texto:destino.texto}]:HILO.map(function(x){return {de:x.de,texto:x.texto||'[archivo]'}}).slice(-12);
 b.disabled=true;$('chats-aviso').textContent='Pensando…';
 pedir({que:'sugerir',mensajes:mensajes,publico:!!destino}).then(function(r){if(t!==turno||clave!==actual.clave)return;$('chats-texto').value=borradores[clave]=r.respuesta;ajustar();$('chats-aviso').textContent='Revísala antes de enviar.';b.disabled=false})
 .catch(function(e){if(t!==turno)return;$('chats-aviso').textContent=e.message;b.disabled=false})};
@@ -299,7 +322,7 @@ else{if(archivo)texto=('📎 '+archivo.nombre+(texto?'\n'+texto:''));HILO.push({
 setInterval(function(){if(caja.hidden||document.hidden||modo!=='mensajes'||!abierto||!actual||!actual.id)return;var t=turno,c=actual;
 pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;var nuevos=r.mensajes.slice().reverse(),u=nuevos[nuevos.length-1],v=HILO[HILO.length-1];
 // Se repinta ante cualquier mensaje nuevo, también del agente o del teléfono; nunca con una lectura atrasada.
-if(!u||(v&&((u.de===v.de&&u.texto===v.texto)||Date.parse(u.fecha)<Date.parse(v.fecha)-5000)))return;HILO=nuevos;c.ultimo=u.texto.slice(0,120);c.fecha=u.fecha;pintarLista();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
+if(!u||(v&&((u.de===v.de&&u.texto===v.texto&&firmaAdj(u)===firmaAdj(v))||Date.parse(u.fecha)<Date.parse(v.fecha)-5000)))return;HILO=nuevos;c.ultimo=u.texto.slice(0,120)||'[archivo]';c.fecha=u.fecha;pintarLista();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
 if(c.red==='whatsapp'&&ventana()){$('chats-texto').disabled=$('chats-enviar').disabled=$('chats-sugerir').disabled=false;$('chats-aviso').textContent=''}}).catch(function(){})},20000);
 // La lista se refresca sola mientras la bandeja está a la vista; conserva lo ya cargado y la posición.
 var VISTO='';
