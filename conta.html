@@ -23,7 +23,7 @@ function nuevo(l){return l+'-'+hoy().replace(/-/g,'').slice(2)+'-'+Math.random()
 function pedir(datos){var k=(localStorage.getItem('pk')||'').split('|');if(!k[1])return Promise.reject(new Error('Cierra sesión en Ajustes y vuelve a entrar.'));
 datos.k=k[1];datos.op='conta';
 return fetch(k[0],{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},referrerPolicy:'no-referrer',body:JSON.stringify(datos)}).then(function(r){return r.json()}).then(function(r){
-if(r.error)throw new Error(r.error==='operación desconocida'?'Falta actualizar el puente para activar la contabilidad.':r.error);datosC=r;pintar();return r})}
+if(r.error)throw new Error(r.error==='operación desconocida'?'Falta actualizar el puente para activar la contabilidad.':r.error);datosC=r;pintar();if(datos.que!=='leer')document.dispatchEvent(new CustomEvent('conta-cambio',{detail:datos.que}));return r})}
 var datosC=null,verDocs=false;
 
 function boton(texto,fn,clase){var b=el('button',{type:'button',text:texto});if(clase)b.className=clase;b.onclick=function(){fn(b)};return b}
@@ -76,7 +76,7 @@ var acciones=el('div',{'class':'fila-b'});
 if(o.estado!=='anulada'){if(saldo>0.001)acciones.appendChild(boton('Registrar pago',function(){formPago(o,saldo)}));
 if(o.estado==='abierta')acciones.appendChild(boton('Marcar entregada',function(b){b.disabled=true;pedir({que:'estado',id:o.id,estado:'entregada'}).then(function(){window.avisar&&avisar('Orden marcada como entregada')}).catch(function(e){b.disabled=false;alert(e.message)})}));
 if(puede('orden')){acciones.appendChild(boton('Editar',function(){editarOrden(o)}));acciones.appendChild(boton('Anular',function(){anular('orden',o.id,'¿Anular la orden de '+o.cliente+'?')},'sec'))}}
-raiz.appendChild(el('div',{'class':'orden'},[el('b',{text:o.cliente}),el('div',{text:o.trabajo}),el('small',{text:o.id+' · '+o.fecha+' · '+o.estado}),
+raiz.appendChild(el('div',{'class':'orden'},[el('b',{text:o.cliente}),el('div',{text:o.trabajo}),el('small',{text:o.id+' · '+o.fecha+' · '+o.estado+(o.factura?' · factura '+o.factura:'')}),
 el('p',{'class':'saldo',text:'Saldo '+dinero(saldo)+' de '+dinero(total)}),el('div',{'class':'avance'},[barra]),acciones]))});
 raiz.appendChild(el('h2',{text:'Libro de caja'}));var u=el('ul');datosC.movimientos.slice(-30).reverse().forEach(function(m){
 u.appendChild(fila(m.fecha+' · '+(m.tercero||m.categoria)+' · '+m.metodo+(vivo(m)?'':' · anulado'),(m.tipo==='gasto'?'− ':'+ ')+dinero(m.monto_usd),function(){verMovimiento(m)},!vivo(m)))});
@@ -141,7 +141,7 @@ function celda(v){v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.rep
 var csv='﻿'+[cab.join(',')].concat(datosC.movimientos.filter(vivo).map(function(m){return cab.map(function(c){return celda(m[c])}).join(',')})).join('\r\n');
 var a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'libro-caja-'+hoy()+'.csv'});document.body.appendChild(a);a.click();a.remove()}
 
-function guardar(c){pedir({que:'cotizacion',ident:c.ident,dir:c.dir,correo:c.correo,tel:c.tel,id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2)}).then(function(){window.avisar&&avisar('Cotización guardada')}).catch(function(){window.avisar&&avisar('La cotización no se guardó en la hoja',1)})}
+function guardar(c){pedir({que:'cotizacion',chat:c.chat?c.chat.id:'',ident:c.ident,dir:c.dir,correo:c.correo,tel:c.tel,id:c.folio,cliente:c.cliente,trabajo:c.items.map(function(i){return i.desc}).join('; ').slice(0,200),total:c.total.toFixed(2)}).then(function(){window.avisar&&avisar('Cotización guardada')}).catch(function(){window.avisar&&avisar('La cotización no se guardó en la hoja',1)})}
 window.CONTA={guardar:guardar,orden:formOrden,cargar:cargar,csv:exportar};
 var tab=document.querySelector('.tab[data-v="Caja"]');if(tab)tab.addEventListener('click',cargar);
 })();
