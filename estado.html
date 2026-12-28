@@ -18,13 +18,16 @@ function fila(n,e,d){var f={n:n,e:e,d:d};filas.push(f);return f}
 var viejo=Date.now()-hecho>3*36e5;
 fila('Panel y hoja',viejo?'mal':'bien',(viejo?'Atrasado. ':'')+'Última lectura de la hoja: '+hora(hecho)+'. Se rehace cada hora.');
 var gm=fila('Correo y anotaciones',window.PUENTE?'':'mal',window.PUENTE?'Comprobando…':'Sin conectar. En Ajustes, cierra sesión y vuelve a entrar.');
-fila('Cotizaciones','manual','Se arman y envían desde la ficha. Anotarlas en la hoja requiere actualizar el puente.');
-fila('Publicaciones','manual','Las fechas y «Subido» salen de la hoja; no se leen de las redes.');
-fila('Métricas de redes','manual','Cargadas a mano; no entran solas.');
-fila('Respaldo en GitHub y Obsidian','mal','El respaldo automático todavía no existe.');
+var cz=fila('Cotizaciones',window.PUENTE?'':'mal',window.PUENTE?'Comprobando…':'Sin conectar con el puente; no se pueden anotar.');
+// «cuentas,publicaciones» que Zernio entregó al rehacer el panel; vacío si no respondió.
+var z=String(c.dataset.zernio||'').split(','),cuentas=+z[0]||0,posts=+z[1]||0;
+function deZernio(n,hay,bien){fila(n,!hay?'mal':viejo?'manual':'bien',!hay?'Zernio no respondió en la última lectura; se muestran las cifras de la hoja.':(viejo?'Atrasado. ':'')+bien+' Última lectura: '+hora(hecho)+'.')}
+deZernio('Publicaciones',posts,'Las publicadas se leen solas de las redes; las programadas salen de la hoja.');
+deZernio('Métricas de redes',cuentas,'Entran solas desde Zernio cada hora.');
+fila('Respaldo en GitHub y Obsidian','manual','Copia la hoja cada hora a un repositorio privado y baja a la Mac al encenderla. El panel no puede comprobarlo solo.');
 pintar();
-function probar(){if(!window.PUENTE)return;window.PUENTE.gmail({ruta:'profile',metodo:'GET'}).then(function(r){if(!r||r.estado!==200)throw 0;gm.e='bien';gm.d='El correo respondió: '+hora(Date.now())+'.';pintar()})
-.catch(function(){gm.e='mal';gm.d='No respondió a las '+hora(Date.now())+'. Revisa la conexión, o cierra sesión y vuelve a entrar.';pintar()})}
+function probar(){if(!window.PUENTE)return;window.PUENTE.gmail({ruta:'profile',metodo:'GET'}).then(function(r){if(!r||r.estado!==200)throw 0;cz.e='bien';cz.d='Se arman y envían desde la ficha y se anotan en la hoja.';gm.e='bien';gm.d='El correo respondió: '+hora(Date.now())+'.';pintar()})
+.catch(function(){cz.e='mal';cz.d='El puente no respondió; la anotación en la hoja puede fallar.';gm.e='mal';gm.d='No respondió a las '+hora(Date.now())+'. Revisa la conexión, o cierra sesión y vuelve a entrar.';pintar()})}
 probar();setInterval(function(){if(!document.hidden)probar()},60000);
 })();
 </script>
