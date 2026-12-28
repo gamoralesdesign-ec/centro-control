@@ -135,6 +135,10 @@ v.appendChild(el('p',{'class':'total',text:'Total '+dinero(c.total)}));
 var estado=el('p',{'class':'estado',role:'status'}),bytes=pdf(c),archivo=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(archivo);
 function boton(texto,clase,fn){var b=el('button',{type:'button','class':clase,text:texto});b.onclick=function(){fn(b)};v.appendChild(b);return b}
 function bajar(){var a=el('a',{href:url,download:c.folio+'.pdf'});document.body.appendChild(a);a.click();a.remove()}
+if(c.chat){if(c.chat.enviar)boton('OK, enviar PDF a este chat de '+c.chat.red,'',function(b){b.disabled=true;estado.textContent='Enviando…';
+c.chat.enviar({nombre:c.folio+'.pdf',tipo:'application/pdf',datos:b64(bytes)},saludo(c)).then(function(){b.textContent='✓ Enviada al chat';estado.textContent='Enviada.';return registrar(c).then(function(m){estado.textContent='Enviada al chat.'+m})})
+.catch(function(e){b.disabled=false;estado.textContent='No se envió: '+e.message})});
+else v.appendChild(el('p',{'class':'g',text:c.chat.motivo}))}
 if(window.PUENTE&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(c.correo))boton('OK, enviar por correo a '+c.correo,'',function(b){b.disabled=true;estado.textContent='Enviando…';
 correo(c,bytes).then(function(){b.textContent='✓ Enviada por correo';estado.textContent='Enviada.';return registrar(c).then(function(m){estado.textContent='Enviada.'+m})})
 .catch(function(e){b.disabled=false;estado.textContent='No se envió: '+e.message})});
