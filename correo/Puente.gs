@@ -30,14 +30,18 @@ function doPost(e) {
   var r;
   try {
     var p = JSON.parse(e.postData.contents);
-    var k = PropertiesService.getScriptProperties().getProperty('LLAVE');
-    var entrar = /^acceso-/.test(String(p.op));   // la pantalla de ingreso aún no tiene llave
-    if (!entrar && (!k || p.k !== k)) throw new Error('llave');
-    if (entrar) r = acceso(p);
-    else if (p.op === 'gmail') r = { respuestas: gmail(p.pedidos) };
-    else if (p.op === 'anotar') r = anotar(p);
-    else if (p.op === 'conta') r = conta(p);
-    else throw new Error('operación desconocida');
+    // Aviso de Zernio: solo dispara la revisión; del contenido recibido no se usa nada.
+    if ((p.event || p.type) === 'message.received') { revisarWhatsApp(); r = { ok: true }; }
+    else if (/^acceso-/.test(String(p.op))) r = acceso(p);   // ingresar no necesita sesión
+    else {
+      var quien = identificar(p.k);
+      exigirPermiso(quien, p);
+      if (p.op === 'gmail') r = { respuestas: gmail(p.pedidos) };
+      else if (p.op === 'anotar') r = anotar(p);
+      else if (p.op === 'conta') r = recortar(quien, conta(p));
+      else if (p.op === 'chats') r = chats(p);
+      else throw new Error('operación desconocida');
+    }
   } catch (err) {
     r = { error: String(err.message || err) };
   }
@@ -116,6 +120,8 @@ function anotar(p) {
     if (p.que === 'cobro') return crearCobro(libro, p, hoy);
     if (p.que === 'paso') return proximoPaso(libro, p);
     if (p.que === 'etapa') return moverEtapa(libro, p, hoy);
+    if (p.que === 'editar') return editarRegistro(libro, p);
+    if (p.que === 'eliminar') return eliminarRegistro(libro, p);
     throw new Error('no sé anotar eso');
   } finally {
     candado.releaseLock();
@@ -203,6 +209,57 @@ function moverEtapa(libro, p, hoy) {
   var seguimiento = { etapa: etapa, id_oportunidad: id };
   if (etapa === 'ganado' || etapa === 'perdido') seguimiento.estado = 'hecho';
   escribir(f.hoja, f.n, seguimiento);
+  return { ok: true };
+}
+
+// Clientes en seguimiento (seg), consultas y ventas (op) y clientes anteriores (cli).
+function registro(libro, p, columnas) {
+  if (p.tipo === 'cli') {
+    if (!p.nombre) throw new Error('falta a quién se refiere');
+    var hoja = conColumnas(libro, 'Contactos', columnas);
+    var fila = buscar(hoja, { nombre: p.nombre, telefono: p.telefono || '' });
+    if (!fila) throw new Error('no encontré ese cliente; puede que ya haya cambiado');
+    return { hoja: hoja, n: fila.n, v: fila.v };
+  }
+  return filaDe(libro, p, columnas);
+}
+
+// Solo se cambian los campos permitidos de cada tipo, y solo los que llegan.
+function editarRegistro(libro, p) {
+  var nuevo = p.nuevo || {}, cambios = {}, f = registro(libro, p, p.tipo === 'op' ? ['nombre'] : []);
+  var campos = { seg: { nombre: 80, motivo: 160, canal: 40, prioridad: 2 },
+    op: { nombre: 80, canal_origen: 40, servicio: 80, ciudad: 40 }, cli: { nombre: 80, telefono: 20, correo: 120, ultimo_trabajo: 120 } }[p.tipo];
+  Object.keys(campos).forEach(function (c) {
+    if (nuevo[c] === undefined || String(nuevo[c]).trim() === String(f.v[c] || '').trim()) return;
+    var v = String(nuevo[c]).trim();
+    if ((c === 'canal' || c === 'canal_origen') && CANALES.indexOf(v) < 0) throw new Error('canal no válido');
+    if (c === 'nombre' && !v && p.tipo !== 'op') throw new Error('el nombre no puede quedar vacío');
+    if (c === 'motivo' && !v) throw new Error('el motivo no puede quedar vacío');
+    cambios[c] = texto(v, campos[c]);
+  });
+  if (p.tipo === 'op') {
+    ['monto_cotizado_usd', 'monto_contratado_usd'].forEach(function (c) {
+      if (nuevo[c] === undefined || nuevo[c] === '') return;
+      var m = Number(nuevo[c]);
+      if (!(m > 0 && m < 1000000)) throw new Error('monto no válido');
+      if (c === 'monto_contratado_usd' && f.v.estado !== 'ganado') throw new Error('solo una venta tiene monto contratado');
+      cambios[c] = m;
+    });
+  }
+  escribir(f.hoja, f.n, cambios);
+  return { ok: true };
+}
+
+// Eliminar no borra la fila: la marca, deja de verse en el panel y se puede recuperar en la hoja.
+function eliminarRegistro(libro, p) {
+  var f = registro(libro, p, p.tipo === 'cli' ? ['eliminado'] : []);
+  var hoy = Utilities.formatDate(new Date(), 'America/Guayaquil', 'yyyy-MM-dd');
+  escribir(f.hoja, f.n, p.tipo === 'cli' ? { eliminado: hoy } : { estado: 'eliminado' });
+  // La consulta que abrió ese seguimiento se va con él; una venta cerrada nunca.
+  if (p.tipo === 'seg' && f.v.id_oportunidad) {
+    var ops = libro.getSheetByName('Oportunidades'), op = buscar(ops, { id_oportunidad: f.v.id_oportunidad });
+    if (op && op.v.estado !== 'ganado') escribir(ops, op.n, { estado: 'eliminado' });
+  }
   return { ok: true };
 }
 
