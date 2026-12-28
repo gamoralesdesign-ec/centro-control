@@ -982,12 +982,29 @@ def dia_plan(r):
         return None
 
 
+def publicada(r):
+    return str(r.get("estado", "")).strip().lower() == "publicada"
+
+
+def datos_plan(r):
+    """Lo que el panel necesita para editar esa fila de la hoja."""
+    f = dia_plan(r)
+    return "".join(f" data-{k}='{e(v)}'" for k, v in (
+        ("seccion", str(r.get("seccion", "")).strip()), ("cuando", str(r.get("cuando", ""))),
+        ("fecha", f.isoformat() if f else ""), ("titulo", str(r.get("titulo", ""))),
+        ("detalle", str(r.get("detalle", ""))), ("canal", str(r.get("canal", "")))))
+
+
 def pieza_plan(r, hoy):
     """Una publicación del calendario."""
     f = dia_plan(r)
     canal = str(r.get("canal", ""))
-    return (f"<li{' class=pasada' if f < hoy else ''}><span class='fecha'><b>{f.day}</b><small>{DIAS[f.weekday()]} · {MESES[f.month - 1][:3]}</small></span>"
-            f"<span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small><small>{logos_de(canal)} {e(canal)}</small></span></li>")
+    hecha = publicada(r)
+    clases = " ".join(c for c, si in (("pasada", f < hoy), ("hecha", hecha)) if si)
+    return (f"<li class='{clases}'{datos_plan(r)}><span class='fecha'><b>{f.day}</b><small>{DIAS[f.weekday()]} · {MESES[f.month - 1][:3]}</small></span>"
+            f"<span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small><small>{logos_de(canal)} {e(canal)}</small>"
+            f"<span class='plan-botones solo-puente'><button type='button' data-plan='hecho' aria-pressed='{str(hecha).lower()}'>"
+            f"{'✓ Publicada' if hecha else 'Marcar publicada'}</button><button type='button' data-plan='editar'>Editar</button></span></span></li>")
 
 
 def plan_marketing(filas, hoy):
@@ -1000,9 +1017,10 @@ def plan_marketing(filas, hoy):
 
     def lista(nombre):
         return "<ul class='plan'>" + "".join(
-            f"<li><span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small>"
+            f"<li{datos_plan(r)}><span><b>{e(r.get('titulo', ''))}</b><small>{e(r.get('detalle', ''))}</small>"
             + (f"<small class='cuando'>{e(r.get('cuando', ''))}</small>" if r.get("cuando") else "")
-            + "</span></li>" for r in secciones[nombre]) + "</ul>"
+            + "<span class='plan-botones solo-puente'><button type='button' data-plan='editar'>Editar</button></span>"
+            "</span></li>" for r in secciones[nombre]) + "</ul>"
 
     piezas = sorted((r for r in secciones.get("Calendario", []) if dia_plan(r)), key=dia_plan)
     meses = {}
@@ -1022,7 +1040,7 @@ def plan_marketing(filas, hoy):
 
 
 def proximas_del_plan(filas, hoy):
-    piezas = sorted((r for r in filas if r.get("seccion") == "Calendario" and dia_plan(r) and dia_plan(r) >= hoy), key=dia_plan)[:3]
+    piezas = sorted((r for r in filas if r.get("seccion") == "Calendario" and dia_plan(r) and dia_plan(r) >= hoy and not publicada(r)), key=dia_plan)[:3]
     if not piezas:
         return ""
     return bloque("Lo que viene en el plan", f"<ul class='plan'>{''.join(pieza_plan(r, hoy) for r in piezas)}</ul>"
