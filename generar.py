@@ -552,6 +552,13 @@ def leer_hoja():
 
 
 ZERNIO = "https://zernio.com/api/v1/"
+ZERNIO_LEIDO = []  # [cuentas, publicaciones] si Zernio respondió en esta construcción
+
+
+def zernio_leido():
+    return ",".join(map(str, ZERNIO_LEIDO))
+
+
 PERFIL = "6b1a0be5ca861c07a035caf2"  # solo el perfil de Fundiseños
 REDES_ZERNIO = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok"}
 
@@ -1236,7 +1243,7 @@ def pintar(d, ahora, roles=None):
         "Hoy": [f"<div data-modo='comercial'>{acciones()}</div>",
                 hoy_por_vista(d, ops, mes, meta_mes, len(seg), len(antiguos), len(wa_seg)),
                 "<section class='card' id='vivo' hidden></section>", panel,
-                f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}'></section>"],
+                f"<section class='card' id='estado-sis' data-hecho='{ahora.isoformat()}' data-zernio='{zernio_leido()}'></section>"],
         "Ventas": [
             "<input type='search' class='buscar' placeholder='Buscar cliente' aria-label='Buscar cliente'>",
             bloque("Meta del mes", barra("este mes, meta mensual", del_mes, meta_mes)
@@ -1321,7 +1328,7 @@ def pintar(d, ahora, roles=None):
         huecos = {"Correo": "<div id='bandeja'></div><div id='correo-copia'></div>",
                   "Caja": "<div id='conta' class='conta'></div>", "Compras": "<div id='compras' class='conta'></div>",
                   "Inventario": "<div id='inventario' class='conta'></div>",
-                  "Hoy": "<section id='vivo' hidden></section><section id='estado-sis' data-hecho='%s' hidden></section>" % ahora.isoformat()}
+                  "Hoy": "<section id='vivo' hidden></section><section id='estado-sis' data-hecho='%s' data-zernio='%s' hidden></section>" % (ahora.isoformat(), zernio_leido())}
         for n in list(vistas):
             if n != "Ajustes" and n not in permitidas:
                 vistas[n] = [huecos.get(n, "")]
@@ -1703,7 +1710,8 @@ def main():
     clave_z = os.environ.get("ZERNIO_API_KEY", "").strip()
     if clave_z:
         try:
-            print("Zernio: %d cuentas, %d publicaciones" % sumar_zernio(d, dt.datetime.now(GUAYAQUIL), clave_z))
+            ZERNIO_LEIDO[:] = sumar_zernio(d, dt.datetime.now(GUAYAQUIL), clave_z)
+            print("Zernio: %d cuentas, %d publicaciones" % tuple(ZERNIO_LEIDO))
         except Exception as err:  # el panel sale igual con los datos de la hoja
             print("Zernio no respondió:", type(err).__name__, getattr(err, "code", ""))
     publicar(d, dt.datetime.now(GUAYAQUIL), clave, Path("sitio"))
