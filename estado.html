@@ -24,7 +24,9 @@ var z=String(c.dataset.zernio||'').split(','),cuentas=+z[0]||0,posts=+z[1]||0;
 function deZernio(n,hay,bien){fila(n,!hay?'mal':viejo?'manual':'bien',!hay?'Zernio no respondió en la última lectura; se muestran las cifras de la hoja.':(viejo?'Atrasado. ':'')+bien+' Última lectura: '+hora(hecho)+'.')}
 deZernio('Publicaciones',posts,'Las publicadas se leen solas de las redes; las programadas salen de la hoja.');
 deZernio('Métricas de redes',cuentas,'Entran solas desde Zernio cada hora.');
-fila('Respaldo en GitHub y Obsidian','manual','Copia la hoja cada hora a un repositorio privado y baja a la Mac al encenderla. El panel no puede comprobarlo solo.');
+// Se comprueba la copia de la hoja en GitHub; la bajada a la Mac no se ve desde aquí. GitHub a veces retrasa la tarea.
+var rs=Date.parse(c.dataset.respaldo||''),tarde=hecho-rs>6*36e5;
+fila('Respaldo en GitHub y Obsidian',!rs?'manual':tarde?'mal':'bien',!rs?'Copia la hoja cada hora a un repositorio privado y baja a la Mac al encenderla. El panel no puede comprobarlo solo.':(tarde?'Atrasado. ':'')+'Última copia de la hoja: '+hora(rs)+'. La Mac la baja al encenderse.');
 pintar();
 function probar(){if(!window.PUENTE)return;window.PUENTE.gmail({ruta:'profile',metodo:'GET'}).then(function(r){if(!r||r.estado!==200)throw 0;cz.e='bien';cz.d='Se arman y envían desde la ficha y se anotan en la hoja.';gm.e='bien';gm.d='El correo respondió: '+hora(Date.now())+'.';pintar()})
 .catch(function(){cz.e='mal';cz.d='El puente no respondió; la anotación en la hoja puede fallar.';gm.e='mal';gm.d='No respondió a las '+hora(Date.now())+'. Revisa la conexión, o cierra sesión y vuelve a entrar.';pintar()})}
