@@ -1296,6 +1296,7 @@ def pintar(d, ahora, roles=None):
         Path(__file__).with_name("estado.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("vivo.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("vistas.html").read_text(encoding="utf-8"),
+        Path(__file__).with_name("chats.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora) if "Hoy" in visibles else "",
     ]
     css = CSS
@@ -1468,7 +1469,8 @@ USUARIOS = """<p class='g'>Solo el administrador. Escribe tu PIN para ver y camb
 <label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='ventas'> <span><b>Ventas</b> · hoy, mensajes, embudo, ventas, WhatsApp, correo</span></label>
 <label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='marketing'> <span><b>Marketing</b> · redes, WhatsApp, mensajes</span></label>
 <label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='contabilidad'> <span><b>Contabilidad</b> · ventas, caja, compras, inventario</span></label>
-<label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='admin'> <span><b>Administrador</b> · ve todo</span></label></fieldset>
+<label style='display:flex;gap:10px;align-items:center;min-height:40px'><input type='checkbox' style='width:20px;height:20px;min-height:0;flex:none;margin:0' value='admin'> <span><b>Administrador</b> · ve todas las secciones; no gestiona usuarios</span></label></fieldset>
+<label style='display:flex;gap:10px;align-items:center;min-height:40px;margin:0 0 12px'><input type='checkbox' id='ad-chats' style='width:20px;height:20px;min-height:0;flex:none;margin:0'> <span><b>Chats de WhatsApp</b> · lee las conversaciones</span></label>
 <button type='button' id='ad-guardar'>Guardar usuario</button>
 <p class='g'>Al cambiar roles o quitar un usuario, un equipo donde ya entró sigue recordando lo que tenía.</p>
 <p class='g'><b>Asistente para todos.</b> <span id='ad-ia-estado'></span> Cada persona que ingrese lo tendrá activo.</p>
@@ -1489,15 +1491,15 @@ if(r.error){var porque=MOTIVOS[r.error]||'No se pudo. Intenta otra vez.';$('ad-m
 function boton(t,f){var x=document.createElement('button');x.type='button';x.className='sec';x.textContent=t;x.style.marginLeft='8px';x.onclick=f;return x}
 function pintar(r){$('ad-ia-estado').textContent=r.ia?'Activado.':'Sin activar.';GENTE=r.usuarios;JEFE=r.admin;$('ad-zona').hidden=false;var l=$('ad-lista');l.textContent='';r.usuarios.forEach(function(p){
 var li=document.createElement('li'),b=document.createElement('b');b.textContent=p.nombre;li.appendChild(b);
-li.appendChild(document.createTextNode(' · '+(p.roles.map(function(x){return NOMBRES[x]}).join(', ')||'sin rol, no puede entrar')));
-if(p.nombre!==JEFE){li.appendChild(document.createElement('br'));li.appendChild(boton('Editar',function(){$('ad-u').value=p.nombre;$('ad-n').value='';cajas.forEach(function(c){c.checked=p.roles.indexOf(c.value)>=0});
+li.appendChild(document.createTextNode(' · '+(p.nombre===JEFE?'Superadministrador · todo':(p.roles.map(function(x){return NOMBRES[x]}).join(', ')||'sin rol, no puede entrar')+(p.chats?' · Chats':''))));
+if(p.nombre!==JEFE){li.appendChild(document.createElement('br'));li.appendChild(boton('Editar',function(){$('ad-u').value=p.nombre;$('ad-n').value='';cajas.forEach(function(c){c.checked=p.roles.indexOf(c.value)>=0});$('ad-chats').checked=!!p.chats;
 $('ad-m').textContent='Cambia sus roles; escribe PIN solo si quieres cambiarlo';$('ad-u').scrollIntoView({block:'center'})}));
 li.appendChild(boton('Quitar',function(){if(confirm('¿Quitar al usuario '+p.nombre+'?'))pedir({accion:'quitar',usuario:p.nombre},'Usuario quitado')}))}l.appendChild(li)})}
 $('ad-ver').onclick=function(){pedir({accion:'lista'})};
 $('ad-guardar').onclick=function(){var u=$('ad-u').value.trim().toLowerCase(),n=$('ad-n').value,roles=cajas.filter(function(c){return c.checked}).map(function(c){return c.value});
 var existe=GENTE.some(function(p){return p.nombre===u});if(!u||(!n&&!existe)){$('ad-m').textContent='Escribe usuario y PIN';return}
 if(u!==JEFE&&!roles.length){$('ad-m').textContent='Marca al menos un rol';return}
-pedir({accion:'guardar',usuario:u,nuevo:n,roles:roles},'Guardado: '+u,function(){if(u===JEFE&&n)$('ad-pin').value=n;$('ad-n').value=''})}})();</script>"""
+pedir({accion:'guardar',usuario:u,nuevo:n,roles:roles,chats:$('ad-chats').checked},'Guardado: '+u,function(){if(u===JEFE&&n)$('ad-pin').value=n;$('ad-n').value=''})}})();</script>"""
 
 
 def usuarios_panel():
