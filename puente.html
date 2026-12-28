@@ -201,6 +201,26 @@ function eliminar(d){if(!confirm('¿Eliminar '+(d.nombre||'este registro')+'? De
 var origen=ultima,datos=referencia(d);datos.que='eliminar';
 anotar(datos,null,function(){cerrarFicha();if(origen)[].forEach.call(document.querySelectorAll('[data-d="'+origen+'"]'),function(x){x.remove()})})}
 
+// Plan de marketing: marcar una publicación como hecha y corregir cualquier línea.
+function filaPlan(d){return{seccion:d.seccion,cuando:d.cuando,titulo:d.titulo}}
+function mismas(d){return[].filter.call(document.querySelectorAll('li[data-titulo]'),function(x){return x.dataset.seccion===d.seccion&&x.dataset.cuando===d.cuando&&x.dataset.titulo===d.titulo})}
+function marcarPlan(li,b){var d=li.dataset,hecha=!li.classList.contains('hecha'),todas=mismas(d),datos=filaPlan(d);
+datos.que='plan-hecho';datos.hecho=hecha;
+anotar(datos,b,function(){b.style.pointerEvents='';todas.forEach(function(x){x.classList.toggle('hecha',hecha);var y=x.querySelector('[data-plan=hecho]');if(y){y.textContent=hecha?'✓ Publicada':'Marcar publicada';y.setAttribute('aria-pressed',hecha)}})})}
+function editarPlan(li){var d=li.dataset,cal=d.seccion==='Calendario';
+var h=cal?campo('p-cuando','Fecha',d.fecha,'type="date" required'):campo('p-cuando','Cuándo (opcional)',d.cuando,'maxlength="60"');
+h+=campo('p-titulo','Título',d.titulo,'maxlength="120" required')+'<label for="p-detalle">Detalle</label><textarea id="p-detalle" rows="5" maxlength="500"></textarea>';
+if(cal)h+=campo('p-canal','Canales',d.canal,'maxlength="80"');
+abrirFicha('<h2>Editar el plan</h2><form class="anota-f">'+h+'<button type="submit">Guardar cambios</button></form>');
+$('p-detalle').value=d.detalle;
+var f=$('ficha').querySelector('form');f.onsubmit=function(e){e.preventDefault();var todas=mismas(d),datos=filaPlan(d),n={titulo:$('p-titulo').value.trim(),detalle:$('p-detalle').value.trim(),cuando:$('p-cuando').value.trim()};
+if(cal){n.canal=$('p-canal').value.trim();if(n.cuando===d.fecha)n.cuando=d.cuando}
+datos.que='plan-editar';datos.nuevo=n;
+anotar(datos,f.querySelector('button'),function(){todas.forEach(function(x){var s=x.lastElementChild;s.querySelector('b').textContent=n.titulo;s.querySelector('small').textContent=n.detalle;
+x.dataset.titulo=n.titulo;x.dataset.detalle=n.detalle;x.dataset.cuando=n.cuando;if(cal){x.dataset.canal=n.canal;x.dataset.fecha=$('p-cuando')?$('p-cuando').value:x.dataset.fecha}});cerrarFicha()})}}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-plan]');if(!b)return;e.preventDefault();var li=b.closest('li');
+if(b.dataset.plan==='hecho')marcarPlan(li,b);else editarPlan(li)});
+
 document.addEventListener('click',function(e){var a=e.target.closest('[data-anota]');if(!a)return;e.preventDefault();var d=a.dataset;
 if(d.anota==='consulta'||d.anota==='venta')return formulario(d.anota);
 if(d.anota==='cobro')return formCobro(d);
