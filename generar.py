@@ -1728,3 +1728,4 @@ if __name__ == "__main__":
 
 
 # Bandeja: 27 dic 2026, rápidas, adjuntos y seguimiento
+
