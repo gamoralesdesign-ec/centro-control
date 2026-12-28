@@ -43,6 +43,8 @@ html[data-tema=oscuro] #chats{--f:#111824;--p:#1A2433;--p2:#263246;--t:#EDE8DD;-
 #chats-ficha .recordar{width:100%;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--l);padding-top:10px}
 #chats-ficha .recordar.toca b{color:#b3261e}#chats-ficha .recordar .opciones{display:flex;flex-wrap:wrap;gap:6px}
 #chats-ficha .recordar input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--l);border-radius:10px;background:var(--f);color:var(--t);width:100%;box-sizing:border-box}
+#hoy-recordar .hoy-rec{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid rgba(128,128,128,.35);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#hoy-recordar .hoy-rec span{font-size:13px;opacity:.8}
 #chats .etiqueta{display:inline-block;margin:5px 4px 0 0;padding:1px 8px;border-radius:6px;font-size:11px;font-style:normal;background:var(--p2);color:var(--t)}
 #chats .etiqueta.toca,#chats .etiqueta.alto{background:var(--alerta);color:var(--alerta-t);font-weight:700}
 #chats-der{background:var(--hilo)}
@@ -178,7 +180,7 @@ var nota=nuevo('input');nota.value=k?k.t:'';nota.maxLength=200;nota.placeholder=
 var dia=nuevo('input');dia.type='date';dia.min=diaGye();dia.value=k?k.f:'';dia.setAttribute('aria-label','Fecha del seguimiento');
 var botones=nuevo('div','opciones'),aviso=nuevo('small');aviso.setAttribute('role','status');
 function guardar(f){var t=turno;[].forEach.call(d.querySelectorAll('button'),function(b){b.disabled=true});aviso.textContent='Guardando…';
-pedir({que:'recordar',id:c.id,fecha:f,texto:nota.value}).then(function(r){c.recordar=r.recordar;if(t!==turno)return;pintarFicha(c);pintarLista()}).catch(function(e){[].forEach.call(d.querySelectorAll('button'),function(b){b.disabled=false});aviso.textContent='No se guardó: '+e.message})}
+pedir({que:'recordar',id:c.id,fecha:f,texto:nota.value,nombre:quien(c),red:c.red,cuenta:c.cuenta,numero:c.numero}).then(function(r){c.recordar=r.recordar;pintarHoy();if(t!==turno)return;pintarFicha(c);pintarLista()}).catch(function(e){[].forEach.call(d.querySelectorAll('button'),function(b){b.disabled=false});aviso.textContent='No se guardó: '+e.message})}
 function op(t,f){var b=nuevo('button','btn',t);b.type='button';b.onclick=f;botones.appendChild(b)}
 [['Mañana',1],['En 3 días',3],['En 1 semana',7]].forEach(function(x){op(x[0],function(){guardar(diaGye(x[1]))})});
 d.appendChild(nota);d.appendChild(botones);d.appendChild(dia);
@@ -270,7 +272,21 @@ $('chats-abrir').onclick=function(){caja.hidden=false;document.body.style.overfl
 $('chats-cerrar').onclick=cerrar;$('chats-buscar').oninput=pintarLista;
 $('chats-atras').onclick=function(){caja.classList.remove('abierto')};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!caja.hidden)cerrar()});
+// Los recordatorios de hoy y los atrasados también se ven en «Hoy».
+function abrirRecordado(x){caja.hidden=false;document.body.style.overflow='hidden';
+var c=CHATS.filter(function(y){return y.id===x.id})[0];
+if(!c){c={id:x.id,cuenta:x.cuenta,red:x.red,nombre:x.nombre,numero:x.numero,ultimo:'',fecha:'',crm:x.crm,ficha:x.ficha,pausado:x.pausado,recordar:{f:x.f,t:x.t},sinLeer:0};CHATS.push(c)}
+if(modo!=='mensajes'){modo='mensajes';}abrir(c)}
+function pintarHoy(){pedir({que:'recordatorios'}).then(function(r){
+var ref=[].filter.call(document.querySelectorAll('section.card>h2'),function(h){return h.textContent==='Acciones de hoy'})[0];if(!ref)return;ref=ref.parentNode;
+var z=$('hoy-recordar');if(!z){z=ref.cloneNode(false);z.id='hoy-recordar';ref.parentNode.insertBefore(z,ref)}
+var hoy=diaGye(),toca=(r.recordatorios||[]).filter(function(x){return x.f<=hoy}),despues=(r.recordatorios||[]).length-toca.length;
+z.textContent='';z.appendChild(nuevo('h2','','Seguimientos por hacer'+(toca.length?' ('+toca.length+')':'')));
+toca.forEach(function(x){var b=nuevo('button','hoy-rec');b.type='button';b.onclick=function(){abrirRecordado(x)};
+b.appendChild(nuevo('b','',x.nombre||'Persona'));b.appendChild(nuevo('span','',(REDES[x.red]||x.red)+' · '+textoRecordar({recordar:x})+(x.t?' · '+x.t:'')));z.appendChild(b)});
+if(!toca.length)z.appendChild(nuevo('p','nada','Nada pendiente para hoy.'));
+if(despues)z.appendChild(nuevo('p','nada',despues===1?'1 más en los próximos días.':despues+' más en los próximos días.'))}).catch(function(){})}
 // El botón solo aparece si el puente confirma el permiso.
-pedir({}).then(function(r){CHATS=r.chats;sigue=r.cursor;pintarLista();$('chats-abrir').hidden=false}).catch(function(){});
+pedir({}).then(function(r){CHATS=r.chats;sigue=r.cursor;pintarLista();$('chats-abrir').hidden=false;pintarHoy()}).catch(function(){});
 })();
 </script>
