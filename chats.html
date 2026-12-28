@@ -108,11 +108,12 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 #chats .globo .enlace{color:inherit;text-decoration:underline;overflow-wrap:anywhere}#chats .prev{display:block;width:260px;max-width:100%;margin-top:6px;border:1px solid rgba(128,128,128,.35);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none;text-align:left}
 #chats .prev img{display:block;width:100%;height:150px;object-fit:cover}#chats .prev img[hidden]{display:none}#chats .prev strong,#chats .prev small{display:block;padding:0 10px}#chats .prev strong{margin-top:8px;padding-top:0;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#chats .prev small{padding-bottom:8px;opacity:.7;text-align:left}
 #chats .incr{margin-top:6px;max-width:100%}#chats .incr iframe{display:block;max-width:100%;border:0;border-radius:10px;background:#fff}
+#chats #chats-avisos{padding:0;min-width:40px;width:40px;flex:none}#chats-cita{font-size:13px;margin:0 0 8px;border-left:3px solid #A4825E;padding-left:8px}#chats-adjunto audio{max-width:240px;vertical-align:middle;margin-right:8px}#chats .cita{font-size:12px;opacity:.75;border-left:3px solid #A4825E;padding-left:6px;margin-bottom:4px}#chats .estado.read,#chats .estado.played{color:#4FB8F0;font-weight:700}#chats .estado.failed{font-weight:700}#chats .citar{background:none;border:0;color:inherit;font:inherit;opacity:.75;cursor:pointer;margin-left:10px;padding:2px 0}
 </style>
 <button type="button" id="chats-abrir" hidden>Bandeja</button>
 <div id="chats" role="dialog" aria-modal="true" aria-label="Bandeja de mensajes y comentarios" hidden>
 <section id="chats-izq">
-<div class="barra"><b>Bandeja<small>Mensajes y comentarios</small></b><button type="button" class="btn" id="chats-tiempos">⏱ Tiempos</button><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
+<div class="barra"><b>Bandeja<small>Mensajes y comentarios</small></b><button type="button" class="btn" id="chats-avisos" aria-label="Avisos" title="Avisos">🔔</button><button type="button" class="btn" id="chats-tiempos">⏱ Tiempos</button><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
 <div id="chats-modo" role="group" aria-label="Tipo"><button type="button" data-m="mensajes" aria-pressed="true">Mensajes</button><button type="button" data-m="comentarios" aria-pressed="false">Comentarios</button></div>
 <div id="chats-redes" role="group" aria-label="Filtrar por red"></div>
 <input id="chats-buscar" type="search" placeholder="Buscar" aria-label="Buscar">
@@ -124,7 +125,7 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 <button type="button" class="btn" id="chats-ver-ficha" aria-pressed="false" hidden>Ficha</button><a class="btn" id="chats-llamar" hidden>Llamar</a><a class="btn fuerte" id="chats-wa" target="_blank" rel="noopener" hidden>Abrir</a></div>
 <div id="chats-ficha" hidden></div>
 <div id="chats-hilo"><p class="nada">Elige una conversación.</p></div>
-<div id="chats-escribir" hidden><div id="chats-panel" hidden></div><div class="herramientas"><button type="button" class="btn" id="chats-rapidas">⚡ Rápidas</button><button type="button" class="btn" id="chats-emoji">😊 Emojis</button><button type="button" class="btn" id="chats-clip">📎 Adjuntar</button><button type="button" class="btn" id="chats-sugerir">✨ Sugerir respuesta</button><input type="file" id="chats-archivo" accept="image/jpeg,image/png,application/pdf" hidden></div><div id="chats-adjunto" hidden></div>
+<div id="chats-escribir" hidden><div id="chats-panel" hidden></div><div class="herramientas"><button type="button" class="btn" id="chats-rapidas">⚡ Rápidas</button><button type="button" class="btn" id="chats-emoji">😊 Emojis</button><button type="button" class="btn" id="chats-clip">📎 Adjuntar</button><button type="button" class="btn" id="chats-grabar">🎙 Grabar</button><button type="button" class="btn" id="chats-sugerir">✨ Sugerir respuesta</button><input type="file" id="chats-archivo" accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mp4,audio/ogg,audio/mpeg,audio/aac" hidden></div><div id="chats-cita" hidden></div><div id="chats-adjunto" hidden></div>
 <div class="redactar"><textarea id="chats-texto" rows="1" maxlength="1000" enterkeyhint="send" placeholder="Escribe y pulsa Enter para enviar" aria-label="Tu respuesta"></textarea><button type="button" class="btn fuerte" id="chats-enviar" aria-label="Enviar" title="Enviar (Enter)"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M3 20.5 21.5 12 3 3.500l.01 6.6L15 12 3.01 13.9z"/></svg></button></div>
 <span id="chats-aviso" role="status"></span></div>
 </section>
@@ -248,7 +249,21 @@ if(tipo==='emojis'){'👋 🙂 😊 👍 🙏 ✅ 📐 📏 📸 📍 🗓️ �
 RAPIDAS.forEach(function(t){op(t,function(){insertar(t);z.hidden=true})});
 op('✏️ Editar respuestas rápidas',function(){z.textContent='';var a=nuevo('textarea');a.value=RAPIDAS.join('\n');a.setAttribute('aria-label','Una respuesta por línea');z.appendChild(a);
 op('Guardar (una por línea)',function(){var b=this;b.disabled=true;pedir({que:'rapidas',lista:a.value.split('\n')}).then(function(r){RAPIDAS=r.rapidas;z.hidden=true}).catch(function(e){b.disabled=false;b.textContent=e.message})})})}
-function soltar(){adjunto=null;$('chats-archivo').value='';$('chats-adjunto').hidden=true;$('chats-adjunto').textContent=''}
+var citando=null,grabador=null;
+function noCitar(){citando=null;var z=$('chats-cita');if(z){z.hidden=true;z.textContent=''}}
+function citarA(x){citando={id:x.id,texto:(x.texto?resumen(x.texto):'📎 Archivo').slice(0,90)};var z=$('chats-cita');z.textContent='↩ '+citando.texto+' ';var q=nuevo('button','btn','Quitar');q.type='button';q.onclick=noCitar;z.appendChild(q);z.hidden=false;$('chats-texto').focus()}
+function dejarDeGrabar(guardar){if(!grabador)return;grabador.guardar=guardar;if(grabador.rec.state!=='inactive')grabador.rec.stop()}
+function grabar(){if(grabador){dejarDeGrabar(true);return}
+var tipo=window.MediaRecorder&&['audio/ogg;codecs=opus','audio/mp4;codecs=mp4a.40.2'].filter(function(t){return MediaRecorder.isTypeSupported(t)})[0],t=turno;
+if(!tipo){$('chats-aviso').textContent='Este navegador no graba en un formato que WhatsApp acepte; adjunta el audio.';return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(flujo){var apagar=function(){flujo.getTracks().forEach(function(p){p.stop()})};if(t!==turno){apagar();return}
+var rec=new MediaRecorder(flujo,{mimeType:tipo,audioBitsPerSecond:32000}),partes=[],yo={rec:rec,guardar:false};grabador=yo;rec.ondataavailable=function(e){partes.push(e.data)};
+rec.onstop=function(){clearTimeout(yo.tope);apagar();grabador=null;$('chats-grabar').textContent='🎙 Grabar';$('chats-aviso').textContent='';if(!yo.guardar||t!==turno)return;
+var b=new Blob(partes,{type:tipo.split(';')[0]});if(b.size>4e6){$('chats-aviso').textContent='La grabación supera 4 MB.';return}
+var l=new FileReader();l.onload=function(){if(t!==turno)return;adjunto={nombre:'nota-de-voz.'+(b.type==='audio/ogg'?'ogg':'m4a'),tipo:b.type,datos:String(l.result).split(',')[1]};var z=$('chats-adjunto');z.textContent='';var a=nuevo('audio');a.controls=true;a.src=URL.createObjectURL(b);z.appendChild(a);var q=nuevo('button','btn','Quitar');q.type='button';q.onclick=soltar;z.appendChild(q);z.hidden=false};l.readAsDataURL(b)};
+rec.start();yo.tope=setTimeout(function(){dejarDeGrabar(true)},12e4);$('chats-grabar').textContent='⏹ Detener';$('chats-aviso').textContent='Grabando… toca «Detener» para revisarla antes de enviar.'})
+.catch(function(){$('chats-aviso').textContent='No se pudo usar el micrófono. Permítelo en el navegador.'})}
+function soltar(){dejarDeGrabar(false);adjunto=null;$('chats-archivo').value='';$('chats-adjunto').hidden=true;$('chats-adjunto').textContent=''}
 function escribir(clave,aviso,puede){actual.clave=clave;soltar();$('chats-panel').hidden=true;$('chats-clip').hidden=!!destino;$('chats-clip').disabled=$('chats-rapidas').disabled=$('chats-emoji').disabled=!puede;$('chats-escribir').hidden=false;var t=$('chats-texto');t.value=borradores[clave]||'';t.disabled=!puede;ajustar();
 $('chats-enviar').disabled=$('chats-sugerir').disabled=!puede;$('chats-aviso').textContent=aviso||''}
 // Lo más nuevo llega primero: en pantalla va al revés. WhatsApp solo admite texto libre 24 horas.
@@ -256,7 +271,11 @@ function ventana(){var ultimo=HILO.filter(function(x){return x.de==='cliente'}).
 function globos(mensajes,cursor){var caja_=document.createDocumentFragment(),dia='';
 if(cursor)caja_.appendChild(boton('Ver anteriores',function(){var b=this,t=turno;b.disabled=true;pedir({id:actual.id,cuenta:actual.cuenta,cursor:cursor}).then(function(x){if(t!==turno)return;var alto=hilo.scrollHeight;b.remove();hilo.insertBefore(globos(x.mensajes.slice().reverse(),x.cursor),hilo.firstChild);hilo.scrollTop=hilo.scrollHeight-alto}).catch(function(){b.disabled=false})}));
 mensajes.forEach(function(x){var d=fecha(x.fecha,{weekday:'long',day:'numeric',month:'long'});if(d!==dia){dia=d;var s=nuevo('div','dia');s.appendChild(nuevo('span','',d));caja_.appendChild(s)}
-var g=nuevo('div','globo '+x.de);conEnlaces(g,x.texto,actual.cuenta);(x.adjuntos||[]).forEach(function(a){g.appendChild(adjuntoDe(a,actual.cuenta))});g.appendChild(nuevo('small','',fecha(x.fecha,{hour:'2-digit',minute:'2-digit'})));caja_.appendChild(g)});return caja_}
+var g=nuevo('div','globo '+x.de);conEnlaces(g,x.texto,actual.cuenta);(x.adjuntos||[]).forEach(function(a){g.appendChild(adjuntoDe(a,actual.cuenta))});var pie=nuevo('small','',fecha(x.fecha,{hour:'2-digit',minute:'2-digit'}));
+var marca={sent:['✓','Enviado'],delivered:['✓✓','Entregado'],read:['✓✓','Leído'],played:['✓✓','Escuchado'],failed:['✕ No se entregó','No se entregó']}[x.estado];
+if(marca){var m=nuevo('span','estado '+x.estado,' '+marca[0]);m.title=marca[1];m.setAttribute('aria-label',marca[1]);pie.appendChild(m)}
+if(x.id&&actual&&(actual.red==='whatsapp'||actual.red==='facebook')){var r=nuevo('button','citar','↩ Responder');r.type='button';r.onclick=function(){citarA(x)};pie.appendChild(r)}
+g.appendChild(pie);caja_.appendChild(g)});return caja_}
 // Fotos: se muestran solas. Videos, audios y documentos: al tocarlos. Lo descargado se reutiliza.
 function firmaAdj(m){return (m.adjuntos||[]).map(function(a){return a.medio||a.url}).join()}
 var ARCHIVOS={},cola=Promise.resolve();
@@ -322,9 +341,10 @@ return z}
 function cabecera(titulo,sub,enlace,llamar){var t=$('chats-titulo');t.textContent=titulo;if(sub)t.appendChild(nuevo('small','',sub));
 $('chats-wa').hidden=!enlace;if(enlace)$('chats-wa').href=enlace;$('chats-llamar').hidden=!llamar;if(llamar)$('chats-llamar').href=llamar}
 function ponerLogo(r){var l=logo(r,'titulo-red'),x=$('chats-titulo');if(l)x.insertBefore(l,x.firstChild)}
-function preparar(id){turno++;abierto=id;destino=null;HILO=[];caja.classList.add('abierto');pintarLista();$('chats-escribir').hidden=true;hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando…'));return turno}
+function preparar(id){turno++;noCitar();soltar();abierto=id;destino=null;HILO=[];caja.classList.add('abierto');pintarLista();$('chats-escribir').hidden=true;hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando…'));return turno}
 function falla(t,otra){return function(e){if(t!==turno)return;hilo.textContent='';hilo.appendChild(nuevo('p','nada','No se pudo cargar. '+e.message));hilo.appendChild(boton('Reintentar',otra))}}
-function abrir(c){var t=preparar(c.id);actual=c;pintarFicha(c);cabecera(quien(c),c.numero?'+'+c.numero:REDES[c.red],c.numero?'https://wa.me/'+c.numero:'',c.numero?'tel:+'+c.numero:'');ponerLogo(c.red);
+function leido(c){if(!c.sinLeer||document.hidden)return;pedir({que:'leido',id:c.id,cuenta:c.cuenta}).then(function(){c.sinLeer=0;BASE[c.id]=0;pintarLista();insignia()}).catch(function(){})}
+function abrir(c){var t=preparar(c.id);actual=c;leido(c);pintarFicha(c);cabecera(quien(c),c.numero?'+'+c.numero:REDES[c.red],c.numero?'https://wa.me/'+c.numero:'',c.numero?'tel:+'+c.numero:'');ponerLogo(c.red);
 pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;HILO=r.mensajes.slice().reverse();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
 var fuera=c.red==='whatsapp'&&!ventana();escribir('m'+c.id,fuera?'Pasaron 24 h desde su último mensaje: respóndele con «Abrir».':c.baja?'Pidió no recibir mensajes.':'',!fuera)}).catch(falla(t,function(){abrir(c)}))}
 function abrirPost(p){var t=preparar(p.id);actual={post:p};$('chats-ficha').hidden=true;verFicha();cabecera(REDES[p.red]||p.red,'Comentarios',p.enlace,'');ponerLogo(p.red);
@@ -356,22 +376,36 @@ b.disabled=true;$('chats-aviso').textContent='Pensando…';
 pedir({que:'sugerir',mensajes:mensajes,publico:!!destino}).then(function(r){if(t!==turno||clave!==actual.clave)return;$('chats-texto').value=borradores[clave]=r.respuesta;ajustar();$('chats-aviso').textContent='Revísala antes de enviar.';b.disabled=false})
 .catch(function(e){if(t!==turno)return;$('chats-aviso').textContent=e.message;b.disabled=false})};
 // Nada sale solo: cada envío es un clic, y el botón se bloquea para no repetirlo.
-$('chats-rapidas').onclick=function(){panel('rapidas')};$('chats-emoji').onclick=function(){panel('emojis')};$('chats-clip').onclick=function(){$('chats-archivo').click()};
-$('chats-archivo').onchange=function(){var f=this.files[0];if(!f)return;if(['image/jpeg','image/png','application/pdf'].indexOf(f.type)<0||f.size>5e6){soltar();$('chats-aviso').textContent='Solo JPG, PNG o PDF de hasta 5 MB.';return}
-var l=new FileReader(),t=turno;l.onload=function(){if(t!==turno)return;adjunto={nombre:f.name,tipo:f.type,datos:String(l.result).split(',')[1]};var z=$('chats-adjunto');z.textContent='📎 '+f.name+' ';var q=nuevo('button','btn','Quitar');q.type='button';q.onclick=soltar;z.appendChild(q);z.hidden=false};l.readAsDataURL(f)};
+$('chats-grabar').onclick=grabar;$('chats-rapidas').onclick=function(){panel('rapidas')};$('chats-emoji').onclick=function(){panel('emojis')};$('chats-clip').onclick=function(){$('chats-archivo').click()};
+$('chats-archivo').onchange=function(){var f=this.files[0];if(!f)return;var medio=['video/mp4','audio/mp4','audio/x-m4a','audio/ogg','audio/mpeg','audio/aac'].indexOf(f.type)>=0;
+if((!medio&&['image/jpeg','image/png','application/pdf'].indexOf(f.type)<0)||f.size>(medio?4e6:5e6)){soltar();$('chats-aviso').textContent='Foto o PDF hasta 5 MB; video MP4 o audio hasta 4 MB.';return}
+var l=new FileReader(),t=turno;l.onload=function(){if(t!==turno)return;adjunto={nombre:f.name,tipo:f.type==='audio/x-m4a'?'audio/mp4':f.type,datos:String(l.result).split(',')[1]};var z=$('chats-adjunto');z.textContent='📎 '+f.name+' ';var q=nuevo('button','btn','Quitar');q.type='button';q.onclick=soltar;z.appendChild(q);z.hidden=false};l.readAsDataURL(f)};
 $('chats-enviar').onclick=function(){var b=this,t=turno,texto=$('chats-texto').value.trim(),c=actual,d=destino,archivo=d?null:adjunto;if((!texto&&!archivo)||b.disabled)return;
 b.disabled=true;$('chats-aviso').textContent='Enviando…';
-pedir(d?{que:'responder',post:c.post.id,cuenta:c.post.cuenta,comentario:d.id,texto:texto}:{que:'enviar',id:c.id,cuenta:c.cuenta,texto:texto,archivo:archivo}).then(function(){
+pedir(d?{que:'responder',post:c.post.id,cuenta:c.post.cuenta,comentario:d.id,texto:texto}:{que:'enviar',id:c.id,cuenta:c.cuenta,texto:texto,archivo:archivo,citar:citando?citando.id:''}).then(function(){
 delete borradores[c.clave];if(t!==turno)return;soltar();$('chats-panel').hidden=true;$('chats-texto').value='';ajustar();$('chats-aviso').textContent='Enviado.';b.disabled=false;
 if(d){var h=nuevo('div','comentario hijo mio');h.appendChild(nuevo('b','','Fundiseños'));h.appendChild(nuevo('div','',texto));hilo.appendChild(h)}
-else{if(archivo)texto=('📎 '+archivo.nombre+(texto?'\n'+texto:''));HILO.push({de:'taller',texto:texto,fecha:new Date().toISOString()});var g=nuevo('div','globo taller',texto);g.appendChild(nuevo('small','','ahora'));hilo.appendChild(g)}hilo.scrollTop=hilo.scrollHeight})
+else{if(archivo)texto=('📎 '+archivo.nombre+(texto?'\n'+texto:''));HILO.push({de:'taller',texto:texto,fecha:new Date().toISOString()});var g=nuevo('div','globo taller',texto);if(citando){g.insertBefore(nuevo('div','cita','↩ '+citando.texto),g.firstChild);noCitar()}g.appendChild(nuevo('small','','ahora'));hilo.appendChild(g)}hilo.scrollTop=hilo.scrollHeight})
 .catch(function(e){if(t!==turno)return;$('chats-aviso').textContent='No se envió. '+e.message;b.disabled=false})};
 // Mientras un chat está abierto, los mensajes nuevos del cliente aparecen solos.
 setInterval(function(){if(caja.hidden||document.hidden||modo!=='mensajes'||!abierto||!actual||!actual.id)return;var t=turno,c=actual;
 pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;var nuevos=r.mensajes.slice().reverse(),u=nuevos[nuevos.length-1],v=HILO[HILO.length-1];
 // Se repinta ante cualquier mensaje nuevo, también del agente o del teléfono; nunca con una lectura atrasada.
-if(!u||(v&&((u.de===v.de&&u.texto===v.texto&&firmaAdj(u)===firmaAdj(v))||Date.parse(u.fecha)<Date.parse(v.fecha)-5000)))return;HILO=nuevos;c.ultimo=u.texto.slice(0,120)||'[archivo]';c.fecha=u.fecha;pintarLista();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
+if(!u||(v&&((u.de===v.de&&u.texto===v.texto&&firmaAdj(u)===firmaAdj(v)&&u.estado===v.estado)||Date.parse(u.fecha)<Date.parse(v.fecha)-5000)))return;HILO=nuevos;if(u.de==='cliente'){c.sinLeer=c.sinLeer||1;leido(c)}c.ultimo=u.texto.slice(0,120)||'[archivo]';c.fecha=u.fecha;pintarLista();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
 if(c.red==='whatsapp'&&ventana()){$('chats-texto').disabled=$('chats-enviar').disabled=$('chats-sugerir').disabled=false;$('chats-aviso').textContent=''}}).catch(function(){})},20000);
+// Avisos: sonido, notificación del navegador y contador. Funcionan con la página abierta, aunque esté en otra pestaña.
+var BASE=null,TITULO=document.title,SONIDO=null,AVISOS=localStorage.getItem('avisos')!=='no';
+document.addEventListener('click',function(){try{SONIDO=SONIDO||new (window.AudioContext||window.webkitAudioContext)();if(SONIDO.state==='suspended')SONIDO.resume()}catch(e){}});
+function sonar(){if(!SONIDO)return;[880,1175].forEach(function(f,i){var o=SONIDO.createOscillator(),g=SONIDO.createGain(),t=SONIDO.currentTime+i*.14;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(g);g.connect(SONIDO.destination);o.start(t);o.stop(t+.14)})}
+function insignia(){var n=CHATS.filter(function(c){return c.sinLeer&&!(c.crm&&c.crm.resuelto)}).length;$('chats-abrir').textContent=n?'Bandeja · '+n:'Bandeja';document.title=(n?'('+n+') ':'')+TITULO}
+function revisar(chats){var nuevos=BASE?chats.filter(function(c){return c.sinLeer>(BASE[c.id]||0)&&!(c.id===abierto&&!caja.hidden&&!document.hidden)}):[];
+BASE=BASE||{};chats.forEach(function(c){BASE[c.id]=c.sinLeer||0});insignia();if(!nuevos.length||!AVISOS)return;sonar();
+if(window.Notification&&Notification.permission==='granted')try{var av=new Notification(nuevos.length>1?nuevos.length+' chats con mensajes nuevos':'Mensaje nuevo de '+quien(nuevos[0]),{tag:'bandeja'});av.onclick=function(){window.focus();av.close()}}catch(e){}}
+function pintarAvisos(){var b=$('chats-avisos');b.textContent=AVISOS?'🔔':'🔕';b.setAttribute('aria-pressed',AVISOS)}
+$('chats-avisos').onclick=function(){var pide=window.Notification&&Notification.permission==='default';AVISOS=pide?true:!AVISOS;localStorage.setItem('avisos',AVISOS?'si':'no');pintarAvisos();if(pide)Notification.requestPermission();if(AVISOS)setTimeout(sonar,50)};
+pintarAvisos();
+setInterval(function(){if(!BASE||(!caja.hidden&&!document.hidden&&modo==='mensajes'))return;pedir({}).then(function(r){var antes={},estan={};CHATS.forEach(function(c){antes[c.id]=c});
+CHATS=r.chats.map(function(n){estan[n.id]=1;return antes[n.id]?Object.assign(antes[n.id],n):n}).concat(CHATS.filter(function(c){return !estan[c.id]}));revisar(r.chats);if(!caja.hidden)pintarLista()}).catch(function(){})},60000);
 // La lista se refresca sola mientras la bandeja está a la vista; conserva lo ya cargado y la posición.
 var VISTO='';
 setInterval(function(){if(caja.hidden||document.hidden||modo!=='mensajes'||!CHATS.length||(document.activeElement&&document.activeElement.tagName==='SELECT'))return;
@@ -379,7 +413,7 @@ pedir({}).then(function(r){var firma=JSON.stringify(r.chats);if(firma===VISTO||m
 var antes={},estan={};CHATS.forEach(function(c){antes[c.id]=c});
 var primeros=r.chats.map(function(n){estan[n.id]=1;return antes[n.id]?Object.assign(antes[n.id],n):n});
 var resto=CHATS.filter(function(c){return !estan[c.id]});if(!resto.length)sigue=r.cursor;CHATS=primeros.concat(resto);
-var y=lista.scrollTop;pintarLista();lista.scrollTop=y}).catch(function(){})},30000);
+var y=lista.scrollTop;pintarLista();lista.scrollTop=y;revisar(r.chats)}).catch(function(){})},30000);
 [].forEach.call(document.querySelectorAll('#chats-modo button'),function(b){b.onclick=function(){modo=b.dataset.m;red='';abierto='';turno++;
 [].forEach.call(document.querySelectorAll('#chats-modo button'),function(x){x.setAttribute('aria-pressed',x===b)});
 caja.classList.remove('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera(modo==='mensajes'?'Conversación':'Comentarios','','','');hilo.textContent='';hilo.appendChild(nuevo('p','nada',modo==='mensajes'?'Elige una conversación.':'Elige una publicación.'));
@@ -421,6 +455,6 @@ b.appendChild(nuevo('b','',x.nombre||'Persona'));b.appendChild(nuevo('span','',(
 if(!toca.length)z.appendChild(nuevo('p','nada','Nada pendiente para hoy.'));
 if(despues)z.appendChild(nuevo('p','nada',despues===1?'1 más en los próximos días.':despues+' más en los próximos días.'))}).catch(function(){})}
 // El botón solo aparece si el puente confirma el permiso.
-pedir({}).then(function(r){COLORES=r.colores||{};CHATS=r.chats;sigue=r.cursor;pintarLista();$('chats-abrir').hidden=false;pintarHoy()}).catch(function(){});
+pedir({}).then(function(r){COLORES=r.colores||{};CHATS=r.chats;sigue=r.cursor;pintarLista();$('chats-abrir').hidden=false;revisar(CHATS);pintarHoy()}).catch(function(){});
 })();
 </script>
