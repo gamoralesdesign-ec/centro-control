@@ -78,6 +78,7 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 #chats-der.con-ficha .barra{grid-column:1/-1}#chats-der.con-ficha #chats-ficha:not([hidden]){grid-column:2;grid-row:2/4;max-height:none;border-bottom:0;border-left:1px solid var(--l);flex-direction:column;flex-wrap:nowrap}
 #chats-der.con-ficha #chats-hilo{grid-column:1;grid-row:2}#chats-der.con-ficha #chats-escribir{grid-column:1;grid-row:3}}
 @media (max-width:520px){#chats .barra{gap:6px;padding:8px}#chats .barra .btn{padding:0 10px;font-size:12px}#chats #chats-atras{padding:0 12px;font-size:18px}}
+#chats #chats-ficha .btn.ia{width:100%;flex-basis:100%}#chats #chats-ficha .btn.ia[aria-pressed=true]{background:var(--alerta);color:var(--alerta-t)}
 </style>
 <button type="button" id="chats-abrir" hidden>Bandeja</button>
 <div id="chats" role="dialog" aria-modal="true" aria-label="Bandeja de mensajes y comentarios" hidden>
@@ -105,10 +106,11 @@ var codigo=localStorage.getItem('pk')||'';
 if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\|[0-9a-f]{32,}$/.test(codigo))return;
 var U=codigo.split('|')[0],K=codigo.split('|')[1];
 var $=function(i){return document.getElementById(i)},lista=$('chats-lista'),hilo=$('chats-hilo'),caja=$('chats');
+var AGENTES=null,YO='';try{YO=JSON.parse(localStorage.getItem('yo')||'{}').usuario||''}catch(e){}
 var CHATS=[],sigue='',filtro='todos',red='',modo='mensajes',abierto='',turno=0,POSTS=[],sigueP='',actual=null,HILO=[],destino=null,borradores={},RAPIDAS=[],adjunto=null;
 var ETAPAS=['','Nuevo','Cotizando','Cotizado','Ganado','Perdido'];
 var REDES={whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok'};
-var FILTROS=[['todos','Abiertos',function(c){return !(c.crm&&c.crm.resuelto)}],['resueltos','Resueltos',function(c){return !!(c.crm&&c.crm.resuelto)}],['toca','Te toca',function(c){return c.teToca}],['interes','Interesados',function(c){return !!(c.ficha&&c.ficha.trabajo)}],['agente','Atendidos por el agente',function(c){return c.agente}],['leer','Sin leer',function(c){return c.sinLeer>0}]];
+var FILTROS=[['todos','Abiertos',function(c){return !(c.crm&&c.crm.resuelto)}],['resueltos','Resueltos',function(c){return !!(c.crm&&c.crm.resuelto)}],['toca','Te toca',function(c){return c.teToca}],['mios','Míos',function(c){return !!(c.crm&&c.crm.responsable&&c.crm.responsable===YO&&!c.crm.resuelto)}],['sinasignar','Sin asignar',function(c){return !(c.crm&&(c.crm.responsable||c.crm.resuelto))}],['interes','Interesados',function(c){return !!(c.ficha&&c.ficha.trabajo)}],['agente','Atendidos por el agente',function(c){return c.agente}],['leer','Sin leer',function(c){return c.sinLeer>0}]];
 var ERRORES={permiso:'Tu usuario no tiene permiso.',sesion:'Tu sesión venció. Cierra sesión en Ajustes y vuelve a entrar.',llave:'Tu sesión venció. Cierra sesión en Ajustes y vuelve a entrar.'};
 function pedir(extra){var c={op:'chats',k:K};for(var x in extra)c[x]=extra[x];
 return fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(ERRORES[r.error]||r.error);return r})}
@@ -136,25 +138,30 @@ etiquetas.forEach(function(e){if(e[0])m.appendChild(nuevo('em','etiqueta '+(e[2]
 function pintarLista(){pintarFiltros();lista.textContent='';var q=$('chats-buscar').value.trim().toLowerCase(),n=0;
 if(modo==='mensajes'){var regla=FILTROS.filter(function(f){return f[0]===filtro})[0][2];
 CHATS.forEach(function(c){if((red&&c.red!==red)||!regla(c)||(q&&(quien(c)+' '+c.numero+' '+c.ultimo).toLowerCase().indexOf(q)<0))return;n++;
-fila(c.id,c.red,quien(c).replace(/^\+/,'#').charAt(0).toUpperCase(),quien(c),corta(c.fecha),c.ultimo,[[c.crm&&c.crm.etapa,c.crm&&c.crm.etapa],[c.crm&&c.crm.etiquetas,c.crm&&c.crm.etiquetas],[c.crm&&c.crm.responsable,'👤 '+(c.crm&&c.crm.responsable)],[c.teToca,'Te toca','toca'],[c.sinLeer,c.sinLeer+' sin leer'],[c.ficha&&c.ficha.nivel==='alto','Interés alto','alto'],[c.ficha&&c.ficha.trabajo,c.ficha&&c.ficha.trabajo],[c.origen,c.origen],[c.baja,'No escribir']],function(){abrir(c)})})}
+fila(c.id,c.red,quien(c).replace(/^\+/,'#').charAt(0).toUpperCase(),quien(c),corta(c.fecha),c.ultimo,[[c.pausado,'IA pausada'],[c.crm&&c.crm.etapa,c.crm&&c.crm.etapa],[c.crm&&c.crm.etiquetas,c.crm&&c.crm.etiquetas],[c.crm&&c.crm.responsable,'👤 '+(c.crm&&c.crm.responsable)],[c.teToca,'Te toca','toca'],[c.sinLeer,c.sinLeer+' sin leer'],[c.ficha&&c.ficha.nivel==='alto','Interés alto','alto'],[c.ficha&&c.ficha.trabajo,c.ficha&&c.ficha.trabajo],[c.origen,c.origen],[c.baja,'No escribir']],function(){abrir(c)})})}
 else POSTS.forEach(function(p){if((red&&p.red!==red)||(q&&p.texto.toLowerCase().indexOf(q)<0))return;n++;
 fila(p.id,p.red,(REDES[p.red]||'?').charAt(0),REDES[p.red]||p.red,corta(p.fecha),p.texto||'Publicación sin texto',[[p.cuantos,p.cuantos+' comentario'+(p.cuantos===1?'':'s'),'toca']],function(){abrirPost(p)})});
 if(!n)lista.appendChild(nuevo('p','nada',(modo==='mensajes'?CHATS:POSTS).length?'Nada con ese filtro.':'Todavía no hay nada aquí.'));
 var mas=modo==='mensajes'?sigue:sigueP;if(mas)lista.appendChild(boton('Cargar más',function(){this.disabled=true;cargar(mas)}))}
 function cargar(cursor){var m=modo,d=cursor?{cursor:cursor}:{};if(m==='comentarios')d.que='posts';
-return pedir(d).then(function(r){if(m==='mensajes'){RAPIDAS=r.rapidas||RAPIDAS;CHATS=cursor?CHATS.concat(r.chats):r.chats;sigue=r.cursor}else{POSTS=cursor?POSTS.concat(r.posts):r.posts;sigueP=r.cursor}if(m===modo)pintarLista()}).catch(function(e){
+return pedir(d).then(function(r){if(m==='mensajes'){RAPIDAS=r.rapidas||RAPIDAS;AGENTES=r.agentes||AGENTES;CHATS=cursor?CHATS.concat(r.chats):r.chats;sigue=r.cursor}else{POSTS=cursor?POSTS.concat(r.posts):r.posts;sigueP=r.cursor}if(m===modo)pintarLista()}).catch(function(e){
 if(m!==modo)return;lista.textContent='';lista.appendChild(nuevo('p','nada','No se pudo cargar. '+e.message));lista.appendChild(boton('Reintentar',function(){cargar()}))})}
 function pintarFicha(c){var z=$('chats-ficha'),f=c.ficha||{};z.textContent='';
 [['Red',REDES[c.red]],['Trabajo',f.trabajo],['Sector',f.ciudad],['Medidas',f.medidas],['Plazo',f.plazo],['Interés',f.nivel],['Llegó por',c.origen],['Número',c.numero&&'+'+c.numero]].forEach(function(x){
-if(!x[1])return;var s=nuevo('span');s.appendChild(nuevo('small','',x[0]));s.appendChild(document.createTextNode(x[1]));z.appendChild(s)});z.appendChild(editorFicha(c));z.hidden=false;verFicha()}
+if(!x[1])return;var s=nuevo('span');s.appendChild(nuevo('small','',x[0]));s.appendChild(document.createTextNode(x[1]));z.appendChild(s)});if(c.red==='whatsapp'&&c.pausado!==undefined)z.appendChild(botonPausa(c));z.appendChild(editorFicha(c));z.hidden=false;verFicha()}
 var conFicha=matchMedia('(min-width:1180px)').matches;
 function verFicha(){var hay=!$('chats-ficha').hidden;$('chats-der').classList.toggle('con-ficha',hay&&conFicha);$('chats-ver-ficha').hidden=!hay;$('chats-ver-ficha').setAttribute('aria-pressed',conFicha)}
 $('chats-ver-ficha').onclick=function(){conFicha=!conFicha;verFicha()};
 // Seguimiento de cada conversación: etapa, etiquetas, responsable, nota interna y resuelto.
+function selectorAgente(actual_){if(!AGENTES)return nuevo('input');var s=nuevo('select'),l=AGENTES.slice();if(actual_&&l.indexOf(actual_)<0)l.push(actual_);
+[''].concat(l).forEach(function(n){var o=nuevo('option','',n?(n===YO?n+' (yo)':n):'Sin asignar');o.value=n;s.appendChild(o)});return s}
+// Silencia o reactiva al agente de IA solo en este chat de WhatsApp.
+function botonPausa(c){var b=nuevo('button','btn ia',c.pausado?'Reactivar IA en este chat':'Pausar IA en este chat');b.type='button';b.setAttribute('aria-pressed',!!c.pausado);
+b.onclick=function(){b.disabled=true;var t=turno;pedir({que:'pausa',id:c.id,pausado:!c.pausado}).then(function(r){c.pausado=r.pausado;if(t!==turno)return;pintarFicha(c);pintarLista()}).catch(function(e){b.disabled=false;b.textContent='No se guardó: '+e.message})};return b}
 function editorFicha(c){var k=c.crm||{},d=nuevo('details'),g=nuevo('div','crm');d.appendChild(nuevo('summary','','Seguimiento y notas'+(k.nota?' · hay nota':'')));
 function campo(t,el,v,ancho){var l=nuevo('label',ancho?'ancho':'',t);el.value=v||'';l.appendChild(el);g.appendChild(l);return el}
 var etapa=nuevo('select');ETAPAS.forEach(function(e){var o=nuevo('option','',e||'Sin etapa');o.value=e;etapa.appendChild(o)});campo('Etapa',etapa,k.etapa);
-var etq=campo('Etiquetas',nuevo('input'),k.etiquetas),resp=campo('Responsable',nuevo('input'),k.responsable),nota=campo('Nota interna (el cliente no la ve)',nuevo('textarea'),k.nota,true);
+var etq=campo('Etiquetas',nuevo('input'),k.etiquetas),resp=campo('Asignado a',selectorAgente(k.responsable),k.responsable),nota=campo('Nota interna (el cliente no la ve)',nuevo('textarea'),k.nota,true);
 function guardar(resuelto,b){b.disabled=true;var t=turno;pedir({que:'ficha',id:c.id,etapa:etapa.value,etiquetas:etq.value,responsable:resp.value,nota:nota.value,resuelto:resuelto}).then(function(r){c.crm=r.ficha;if(t!==turno)return;pintarFicha(c);pintarLista();$('chats-ficha').querySelector('details').open=true}).catch(function(e){b.disabled=false;b.textContent='No se guardó: '+e.message})}
 var a=nuevo('button','btn','Guardar');a.type='button';a.onclick=function(){guardar(!!k.resuelto,a)};g.appendChild(a);
 var r=nuevo('button','btn',k.resuelto?'Reabrir conversación':'Marcar resuelta');r.type='button';r.onclick=function(){guardar(!k.resuelto,r)};g.appendChild(r);d.appendChild(g);return d}
