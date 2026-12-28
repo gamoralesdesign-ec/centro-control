@@ -5,6 +5,7 @@ Corre en GitHub Actions. Secretos: GOOGLE_SA_KEY y CLAVE_PANEL.
 El repositorio y sus registros son públicos: nunca imprimir datos de la hoja.
 Prueba local: python3 generar.py --xlsx "ruta.xlsx"  (con CLAVE_PANEL en el entorno).
 """
+import app
 import calendar
 import base64, datetime as dt, hashlib, hmac, html, json, os, re, subprocess, sys, time
 import itertools
@@ -1372,10 +1373,11 @@ def pintar(d, ahora, roles=None):
         Path(__file__).with_name("vistas.html").read_text(encoding="utf-8"),
         Path(__file__).with_name("chats.html").read_text(encoding="utf-8"),
         saludo(len(sin_leer), seg, ops, len(antiguos), d["Programadas"], del_mes, meta_mes, ahora) if "Hoy" in visibles else "",
+        app.TARJETA,
     ]
     css = CSS
     return ('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<meta name="robots" content="noindex,nofollow"><title>Centro de control Fundiseños</title><style>{css}</style>'
+            f'<meta name="robots" content="noindex,nofollow"><title>Centro de control Fundiseños</title>{app.CABEZA}<style>{css}</style>'
             f"<body>{''.join(partes)}</body></html>")
 
 
@@ -1612,7 +1614,7 @@ def mi_cuenta():
 
 
 PUERTA = """<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Fundiseños · Centro de control</title>
+<meta name="robots" content="noindex,nofollow"><title>Fundiseños · Centro de control</title>__CABEZA__
 <style>*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:15px/1.4 Arial,Helvetica,sans-serif;background:#F3EFE7;color:#202725}
 main{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
@@ -1705,12 +1707,13 @@ def sellar(texto, clave):
 
 
 def cifrar(texto, clave):
-    return PUERTA.replace("__LOGO__", LOGO).replace("__ACCESO__", json.dumps(os.environ.get("ACCESO_URL", ACCESO_URL))).replace("__DATOS__", json.dumps(sellar(texto, clave)))
+    return PUERTA.replace("__CABEZA__", app.CABEZA).replace("__LOGO__", LOGO).replace("__ACCESO__", json.dumps(os.environ.get("ACCESO_URL", ACCESO_URL))).replace("__DATOS__", json.dumps(sellar(texto, clave)))
 
 
 def publicar(d, ahora, clave, sitio):
     """El panel completo en index.html y un archivo cifrado por cada combinación de roles."""
     sitio.mkdir(exist_ok=True)
+    app.escribir(sitio)
     (sitio / "index.html").write_text(cifrar(pintar(d, ahora), clave), encoding="utf-8")
     for roles in combinaciones():
         (sitio / f"r-{'-'.join(roles)}.json").write_text(json.dumps(sellar(pintar(d, ahora, roles), clave_de_rol(clave, roles))), encoding="utf-8")
@@ -1753,6 +1756,7 @@ if __name__ == "__main__":
 # Bandeja: 27 dic 2026, rápidas, adjuntos y seguimiento
 # Bandeja: 27 dic 2026, las respuestas del agente aparecen con el chat abierto.
 # Bandeja: 27 dic 2026, la lista de conversaciones se actualiza sola.
+
 
 
 
