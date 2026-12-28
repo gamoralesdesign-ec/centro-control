@@ -42,7 +42,14 @@ ul.plan li span{display:block;min-width:0}ul.plan small{display:block;opacity:.7
 ul.plan .fecha{flex:0 0 56px;text-align:center}ul.plan .fecha b{display:block;font-size:22px}ul.plan li.pasada{opacity:.45}
 ul.plan svg,ul.plan img{vertical-align:middle;max-width:16px;max-height:16px}
 #v-Plan summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
-.plan-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.plan-botones button{min-height:40px;padding:8px 14px;border:1px solid #A4825E;border-radius:999px;background:transparent;color:inherit;font:700 13px Arial,sans-serif;cursor:pointer}.plan-botones button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}ul.plan li.hecha .fecha{opacity:.55}
+.plan-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.plan-botones button{min-height:40px;padding:8px 14px;border:1px solid #A4825E;border-radius:999px;background:transparent;color:inherit;font:700 13px Arial,sans-serif;cursor:pointer}.plan-botones button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7}ul.plan li.hecha .fecha{opacity:.55}ul.plan small.real{display:block;margin-top:4px;font-weight:700;color:inherit}ul.plan small.real a{color:inherit;text-decoration:underline}html[data-tema=oscuro] ul.plan small.falta{color:#C9A77F}html:not([data-tema=oscuro]) main ul.plan small.falta{color:#87532F}
+/* Legibilidad en los dos temas. */
+html[data-tema=oscuro] .fichas span{background:#111A28;color:#E9E4D9;border-color:#3A4B66}
+html[data-tema=oscuro] .fichas input:checked+span{background:#C9A77F;color:#101722;border-color:#C9A77F}
+@media screen and (min-width:1000px){html:not([data-tema=oscuro]) #modos button[aria-pressed=true]{background:#87693F}}
+html:not([data-tema=oscuro]) main small,html:not([data-tema=oscuro]) #estado-sis small{opacity:1;color:#5E584C}
+html:not([data-tema=oscuro]) #v-Plan button[aria-pressed=true] small{color:inherit}
+html[data-tema=oscuro] #estado-sis .total,html[data-tema=oscuro] .previa .total{color:#DCE5F2}
 </style>
 <script>
 (function(){
