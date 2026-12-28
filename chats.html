@@ -260,8 +260,9 @@ else{if(archivo)texto=('📎 '+archivo.nombre+(texto?'\n'+texto:''));HILO.push({
 .catch(function(e){if(t!==turno)return;$('chats-aviso').textContent='No se envió. '+e.message;b.disabled=false})};
 // Mientras un chat está abierto, los mensajes nuevos del cliente aparecen solos.
 setInterval(function(){if(caja.hidden||document.hidden||modo!=='mensajes'||!abierto||!actual||!actual.id)return;var t=turno,c=actual;
-pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;var nuevos=r.mensajes.slice().reverse(),ultimo=function(l){var x=l.filter(function(m){return m.de==='cliente'}).pop();return x?x.fecha:''};
-if(ultimo(nuevos)===ultimo(HILO))return;HILO=nuevos;hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
+pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;var nuevos=r.mensajes.slice().reverse(),u=nuevos[nuevos.length-1],v=HILO[HILO.length-1];
+// Se repinta ante cualquier mensaje nuevo, también del agente o del teléfono; nunca con una lectura atrasada.
+if(!u||(v&&((u.de===v.de&&u.texto===v.texto)||Date.parse(u.fecha)<Date.parse(v.fecha)-5000)))return;HILO=nuevos;c.ultimo=u.texto.slice(0,120);c.fecha=u.fecha;pintarLista();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
 if(c.red==='whatsapp'&&ventana()){$('chats-texto').disabled=$('chats-enviar').disabled=$('chats-sugerir').disabled=false;$('chats-aviso').textContent=''}}).catch(function(){})},20000);
 [].forEach.call(document.querySelectorAll('#chats-modo button'),function(b){b.onclick=function(){modo=b.dataset.m;red='';abierto='';turno++;
 [].forEach.call(document.querySelectorAll('#chats-modo button'),function(x){x.setAttribute('aria-pressed',x===b)});
