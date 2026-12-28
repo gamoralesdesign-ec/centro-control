@@ -111,6 +111,13 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 #chats #chats-avisos,#chats .btn.icono{padding:0;min-width:40px;width:40px;flex:none}
 #chats .horas{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:90px}#chats .horas i{display:block;background:#A4825E;border-radius:3px 3px 0 0;min-height:2px}#chats .horas-pie{display:flex;justify-content:space-between;font-size:11px;opacity:.7}
 #chats .tabla{width:100%;border-collapse:collapse;font-size:13px}#chats .tabla th,#chats .tabla td{padding:7px 6px;border-bottom:1px solid var(--l);text-align:right}#chats .tabla th:first-child,#chats .tabla td:first-child{text-align:left}
+#chats .venta{width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:10px}#chats .venta .pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;text-align:center}
+#chats .venta .pasos span{border-top:4px solid var(--l);padding-top:4px;color:var(--s)}#chats .venta .pasos span.si{border-color:#A4825E;color:var(--t);font-weight:700}
+#chats .venta .doc{border:1px solid var(--l);border-radius:14px;background:var(--p);padding:12px;display:flex;flex-direction:column;gap:8px}#chats .venta .doc>b{font-size:16px}
+#chats .venta .acciones{display:flex;flex-wrap:wrap;gap:6px}#chats .venta .avance{height:8px;border-radius:4px;background:var(--p2);overflow:hidden}#chats .venta .avance i{display:block;height:100%;background:#2e7d4f}
+#chats .venta form{display:grid;grid-template-columns:1fr 1fr;gap:8px}#chats .venta form .ancho{grid-column:1/-1}#chats .venta label{display:block;font-size:12px;color:var(--s)}
+#chats .venta input,#chats .venta select,#chats .venta textarea{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:9px;font:inherit;font-size:16px;border-radius:8px}
+#chats .venta h3{margin:8px 0 0;font-size:15px}#chats .venta textarea{min-height:90px}
 #chats .auto{width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:12px}#chats .auto label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700}#chats .auto textarea,#chats .auto input[type=time]{font:inherit;font-size:16px;font-weight:400;padding:9px 11px;border-radius:10px;box-sizing:border-box}#chats .auto textarea{width:100%;min-height:86px}
 #chats .auto .dias{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font-size:14px}#chats .auto .interruptor{flex-direction:row;align-items:center;gap:10px;font-size:15px}#chats .auto .interruptor input{width:22px;height:22px}
 #chats .auto .vista-previa{white-space:pre-wrap;margin:0;max-width:100%}#chats-cita{font-size:13px;margin:0 0 8px;border-left:3px solid #A4825E;padding-left:8px}#chats-adjunto audio{max-width:240px;vertical-align:middle;margin-right:8px}#chats .cita{font-size:12px;opacity:.75;border-left:3px solid #A4825E;padding-left:6px;margin-bottom:4px}#chats .estado.read,#chats .estado.played{color:#4FB8F0;font-weight:700}#chats .estado.failed{font-weight:700}#chats .citar{background:none;border:0;color:inherit;font:inherit;opacity:.75;cursor:pointer;margin-left:10px;padding:2px 0}
@@ -130,7 +137,7 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 <button type="button" class="btn" id="chats-ver-ficha" aria-pressed="false" hidden>Ficha</button><a class="btn" id="chats-llamar" hidden>Llamar</a><a class="btn fuerte" id="chats-wa" target="_blank" rel="noopener" hidden>Abrir</a></div>
 <div id="chats-ficha" hidden></div>
 <div id="chats-hilo"><p class="nada">Elige una conversación.</p></div>
-<div id="chats-escribir" hidden><div id="chats-panel" hidden></div><div class="herramientas"><button type="button" class="btn" id="chats-rapidas">⚡ Rápidas</button><button type="button" class="btn" id="chats-emoji">😊 Emojis</button><button type="button" class="btn" id="chats-clip">📎 Adjuntar</button><button type="button" class="btn" id="chats-grabar">🎙 Grabar</button><button type="button" class="btn" id="chats-sugerir">✨ Sugerir respuesta</button><input type="file" id="chats-archivo" accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mp4,audio/ogg,audio/mpeg,audio/aac" hidden></div><div id="chats-cita" hidden></div><div id="chats-adjunto" hidden></div>
+<div id="chats-escribir" hidden><div id="chats-panel" hidden></div><div class="herramientas"><button type="button" class="btn fuerte" id="chats-venta">🧾 Venta</button><button type="button" class="btn" id="chats-rapidas">⚡ Rápidas</button><button type="button" class="btn" id="chats-emoji">😊 Emojis</button><button type="button" class="btn" id="chats-clip">📎 Adjuntar</button><button type="button" class="btn" id="chats-grabar">🎙 Grabar</button><button type="button" class="btn" id="chats-sugerir">✨ Sugerir respuesta</button><input type="file" id="chats-archivo" accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mp4,audio/ogg,audio/mpeg,audio/aac" hidden></div><div id="chats-cita" hidden></div><div id="chats-adjunto" hidden></div>
 <div class="redactar"><textarea id="chats-texto" rows="1" maxlength="1000" enterkeyhint="send" placeholder="Escribe y pulsa Enter para enviar" aria-label="Tu respuesta"></textarea><button type="button" class="btn fuerte" id="chats-enviar" aria-label="Enviar" title="Enviar (Enter)"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M3 20.5 21.5 12 3 3.500l.01 6.6L15 12 3.01 13.9z"/></svg></button></div>
 <span id="chats-aviso" role="status"></span></div>
 </section>
@@ -269,7 +276,7 @@ var l=new FileReader();l.onload=function(){if(t!==turno)return;adjunto={nombre:'
 rec.start();yo.tope=setTimeout(function(){dejarDeGrabar(true)},12e4);$('chats-grabar').textContent='⏹ Detener';$('chats-aviso').textContent='Grabando… toca «Detener» para revisarla antes de enviar.'})
 .catch(function(){$('chats-aviso').textContent='No se pudo usar el micrófono. Permítelo en el navegador.'})}
 function soltar(){dejarDeGrabar(false);adjunto=null;$('chats-archivo').value='';$('chats-adjunto').hidden=true;$('chats-adjunto').textContent=''}
-function escribir(clave,aviso,puede){actual.clave=clave;soltar();$('chats-panel').hidden=true;$('chats-clip').hidden=!!destino;$('chats-clip').disabled=$('chats-rapidas').disabled=$('chats-emoji').disabled=!puede;$('chats-escribir').hidden=false;var t=$('chats-texto');t.value=borradores[clave]||'';t.disabled=!puede;ajustar();
+function escribir(clave,aviso,puede){actual.clave=clave;soltar();$('chats-panel').hidden=true;$('chats-clip').hidden=$('chats-venta').hidden=!!destino;$('chats-clip').disabled=$('chats-rapidas').disabled=$('chats-emoji').disabled=!puede;$('chats-escribir').hidden=false;var t=$('chats-texto');t.value=borradores[clave]||'';t.disabled=!puede;ajustar();
 $('chats-enviar').disabled=$('chats-sugerir').disabled=!puede;$('chats-aviso').textContent=aviso||''}
 // Lo más nuevo llega primero: en pantalla va al revés. WhatsApp solo admite texto libre 24 horas.
 function ventana(){var ultimo=HILO.filter(function(x){return x.de==='cliente'}).pop();return !!ultimo&&Date.now()-Date.parse(ultimo.fecha)<864e5}
@@ -461,6 +468,70 @@ var b=nuevo('button','btn','Descargar en Excel (CSV)');b.type='button';b.onclick
 var f=[['Reporte','Fundiseños',r.dias+' días'],['Indicador','Valor'],['Mensajes recibidos',r.recibidos],['Mensajes enviados',r.enviados],['Respuestas medidas',r.respuestas],['Respuesta típica (min)',r.mediana],['Respuesta típica en horario (min)',r.habil],['Sin contestar',r.esperando],[],['Red','Recibidos','Enviados']].concat(r.volumen.map(function(x){return [REDES[x.red]||x.red,x.recibidos,x.enviados]}),[[],['Hora','Recibidos']],r.horas.map(function(n,h){return [h,n]}),[[],['Responsable','Chats','Sin contestar','Resueltos']],r.equipo.map(function(x){return [x.nombre,x.chats,x.esperando,x.resueltos]}));
 var t=f.map(function(x){return x.map(function(v){v=String(v===null||v===undefined?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
 var a=nuevo('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='reporte-fundisenos-'+diaGye()+'.csv';a.click()};z.appendChild(b)}
+// Venta del chat: cotizar, aprobar, cobrar y facturar sin salir de la conversación.
+var VENTA=null,METODOS=['Transferencia','De Una','PayPhone','Efectivo','Tarjeta','Cheque'];
+function usd(n){return 'USD '+Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function marcarEtapa(c,etapa){var k=c.crm||{};if(k.etapa==='Ganado'&&etapa!=='Ganado')return;pedir({que:'ficha',id:c.id,etapa:etapa,etiquetas:k.etiquetas||'',responsable:k.responsable||'',nota:k.nota||'',resuelto:!!k.resuelto}).then(function(r){c.crm=r.ficha;pintarLista()}).catch(function(){})}
+function verVenta(c,abiertaLaVentana){abierto='';var mio=++turno;VENTA={c:c,ventana:abiertaLaVentana,turno:mio};caja.classList.add('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera('Venta',quien(c),'','');ponerLogo(c.red);
+hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando…'));
+pedir({op:'conta',que:'chat',chat:c.id,numero:c.numero||''}).then(function(r){if(mio===turno)pintarVenta(r)}).catch(function(e){if(mio!==turno)return;hilo.textContent='';hilo.appendChild(nuevo('p','nada','No se pudo cargar: '+e.message));hilo.appendChild(boton('Volver al chat',function(){abrir(c)}))})}
+function cotizarAqui(c,abiertaLaVentana,previa){var f=c.ficha||{},g={};try{g=JSON.parse(localStorage.getItem('coti'))||{}}catch(e){}
+var admite=c.red==='whatsapp'||c.red==='facebook',puede=admite&&abiertaLaVentana&&!c.baja;
+var chat={id:c.id,red:REDES[c.red]||c.red,motivo:c.baja?'Pidió no recibir mensajes.':!admite?'Instagram no admite PDF: envíalo por WhatsApp o correo.':'Pasaron 24 h desde su último mensaje: usa WhatsApp o correo.'};
+if(puede)chat.enviar=function(archivo,texto){return pedir({que:'enviar',id:c.id,cuenta:c.cuenta,texto:texto,archivo:archivo}).then(function(){marcarEtapa(c,'Cotizado')})};
+var d={cliente:c.nombre||'',tel:c.numero||'',canal:REDES[c.red]||'Otro',trabajo:[f.trabajo,f.medidas,f.ciudad].filter(Boolean).join(' · '),items:[],plazo:g.plazo||'',pago:g.pago||'',validez:g.validez||''};
+if(previa)Object.assign(d,previa);d.chat=chat;if(window.COTI)window.COTI(d)}
+// El texto queda escrito en la caja del chat: lo envías tú.
+function redactar(c,texto){borradores['m'+c.id]=texto;abrir(c)}
+function pintarVenta(r){var v=VENTA,c=v.c;hilo.textContent='';var z=nuevo('div','venta');hilo.appendChild(z);
+function btn(donde,texto,f,fuerte){var b=nuevo('button','btn'+(fuerte?' fuerte':''),texto);b.type='button';b.onclick=function(){f(b)};donde.appendChild(b);return b}
+var cotiz=r.cotizaciones.filter(function(q){return q.estado!=='anulada'}),ordenes=r.ordenes.filter(function(o){return o.estado!=='anulada'});
+var pagado=function(o){return r.movimientos.reduce(function(s,m){return s+(m.orden===o.id?Number(m.monto_usd):0)},0)};
+var cobrada=ordenes.length>0&&ordenes.every(function(o){return Number(o.total_usd)-pagado(o)<0.001}),facturada=ordenes.length>0&&ordenes.every(function(o){return o.factura});
+var arriba=nuevo('div','acciones');btn(arriba,'‹ Volver al chat',function(){abrir(c)});btn(arriba,'+ Nueva cotización',function(){cotizarAqui(c,v.ventana)},true);z.appendChild(arriba);
+var pasos=nuevo('div','pasos');[['1. Cotizar',cotiz.length],['2. Aprobar',ordenes.length],['3. Cobrar',cobrada],['4. Facturar',facturada]].forEach(function(x){pasos.appendChild(nuevo('span',x[1]?'si':'',x[0]))});z.appendChild(pasos);
+if(!cotiz.length&&!ordenes.length)z.appendChild(nuevo('p','nada','Este chat todavía no tiene cotizaciones.'));
+ordenes.slice().reverse().forEach(function(o){var total=Number(o.total_usd),van=pagado(o),saldo=total-van,q=r.cotizaciones.filter(function(x){return x.id===o.id})[0]||{};
+var d=nuevo('div','doc');d.appendChild(nuevo('b','','Orden '+o.id+' · '+usd(total)));d.appendChild(nuevo('small','',o.trabajo));
+var av=nuevo('div','avance'),i=nuevo('i');i.style.width=Math.min(100,van*100/total)+'%';av.appendChild(i);d.appendChild(av);
+d.appendChild(nuevo('span','',saldo>0.001?'Cobrado '+usd(van)+' · saldo '+usd(saldo):'Pagado completo'));
+var a=nuevo('div','acciones');d.appendChild(a);var extra=nuevo('div');d.appendChild(extra);
+if(saldo>0.001){btn(a,'Pedir el pago',function(){if(!r.datosPago){extra.textContent='Primero escribe abajo tus «Datos para cobrar».';return}redactar(c,('Hola '+(o.cliente.split(/\s+/)[0]||'')+', para su trabajo '+o.id+' el saldo es '+usd(saldo)+'.\n'+r.datosPago+'\nPor favor envíenos el comprobante por aquí.').slice(0,1000))},true);
+btn(a,'Registrar pago',function(){formPagoChat(extra,o,saldo)})}
+if(van>0)btn(a,'Avisar que recibimos',function(){redactar(c,'Recibimos su pago. Trabajo '+o.id+': abonado '+usd(van)+(saldo>0.001?', saldo '+usd(saldo):', pagado completo')+'. ¡Gracias!')});
+if(o.factura){d.appendChild(nuevo('small','','Factura '+o.factura+' anotada. Envía su PDF con «📎 Adjuntar».'));btn(a,'Cambiar n.º de factura',function(){formFactura(extra,o,q)})}
+else btn(a,'Facturar',function(){formFactura(extra,o,q)});
+z.appendChild(d)});
+var sueltas=cotiz.filter(function(q){return !r.ordenes.some(function(o){return o.id===q.id&&o.estado!=='anulada'})});
+sueltas.slice().reverse().forEach(function(q){var d=nuevo('div','doc');d.appendChild(nuevo('b','','Cotización '+q.id+' · '+usd(q.total_usd)));d.appendChild(nuevo('small','',q.fecha+' · '+q.trabajo));
+var a=nuevo('div','acciones');d.appendChild(a);
+btn(a,'Cliente aprobó: crear orden',function(){if(window.CONTA)window.CONTA.orden({id:q.id,cliente:q.cliente,trabajo:q.trabajo,total:q.total_usd})},true);
+btn(a,'Ver y volver a enviar',function(){cotizarAqui(c,v.ventana,{folio:q.id,reenvio:true,cliente:q.cliente,ident:q.identificacion,dir:q.direccion,correo:q.correo,tel:q.telefono,items:[{desc:q.trabajo,cant:1,precio:Number(q.total_usd)}]})});
+z.appendChild(d)});
+var cfg=nuevo('details');cfg.appendChild(nuevo('summary','','Datos para cobrar'+(r.datosPago?'':' · falta llenarlos')));var t=nuevo('textarea');t.value=r.datosPago;t.maxLength=600;t.placeholder='Banco, tipo y número de cuenta, titular, número De Una…';t.setAttribute('aria-label','Datos para cobrar');cfg.appendChild(t);
+var g=btn(cfg,'Guardar',function(b){b.disabled=true;pedir({op:'conta',que:'datos-pago',datos:t.value,chat:c.id,numero:c.numero||''}).then(function(x){if(v.turno===turno)pintarVenta(x)}).catch(function(e){b.disabled=false;b.textContent=e.message==='permiso'?'Solo administrador o contabilidad':'No se guardó: '+e.message})});z.appendChild(cfg)}
+function formPagoChat(z,o,saldo){z.textContent='';var f=nuevo('form');function campo(t,el,v,ancho){var l=nuevo('label',ancho?'ancho':'',t);el.value=v;l.appendChild(el);f.appendChild(l);return el}
+var monto=campo('Monto (USD)',nuevo('input'),saldo.toFixed(2));monto.type='number';monto.step='0.01';monto.min='0';
+var sel=nuevo('select');METODOS.forEach(function(m){sel.appendChild(nuevo('option','',m))});campo('Método',sel,METODOS[0]);
+var dia=campo('Fecha',nuevo('input'),'');dia.type='date';dia.value=diaGye();var nota=campo('Referencia del comprobante',nuevo('input'),'');
+var b=nuevo('button','btn fuerte ancho','Guardar pago'),av=nuevo('small','ancho');b.type='submit';av.setAttribute('role','alert');f.appendChild(b);f.appendChild(av);
+var id='M-'+diaGye().replace(/-/g,'').slice(2)+'-'+Math.random().toString(36).slice(2,8);
+f.onsubmit=function(e){e.preventDefault();b.disabled=true;av.textContent='Guardando…';var v=VENTA;
+pedir({op:'conta',que:'movimiento',tipo:'cobro',id:id,orden:o.id,monto:monto.value,metodo:sel.value,fecha:dia.value,nota:nota.value.trim()}).then(function(){if(v.turno===turno)verVenta(v.c,v.ventana)}).catch(function(x){b.disabled=false;av.textContent=x.message})};
+z.appendChild(f)}
+function formFactura(z,o,q){z.textContent='';var falta=[['cédula o RUC',q.identificacion],['dirección',q.direccion],['correo',q.correo],['teléfono',q.telefono]].filter(function(x){return !x[1]}).map(function(x){return x[0]});
+if(falta.length)z.appendChild(nuevo('small','','Para facturar falta: '+falta.join(', ')+'. Complétalo en «Ver y volver a enviar» o en el facturador.'));
+var datos=['Cliente: '+o.cliente,'Cédula/RUC: '+(q.identificacion||'—'),'Dirección: '+(q.direccion||'—'),'Correo: '+(q.correo||'—'),'Teléfono: '+(q.telefono||'—'),'Detalle: '+o.trabajo,'IVA 0 %','Total: '+usd(o.total_usd),'Referencia: '+o.id].join('\n');
+var t=nuevo('textarea');t.value=datos;t.rows=9;t.readOnly=true;t.setAttribute('aria-label','Datos para la factura');z.appendChild(t);
+var a=nuevo('div','acciones'),av=nuevo('small');av.setAttribute('role','status');var cp=nuevo('button','btn','Copiar datos');cp.type='button';cp.onclick=function(){t.select();(navigator.clipboard?navigator.clipboard.writeText(datos):Promise.reject()).then(function(){av.textContent='Copiados.'},function(){av.textContent='Cópialos a mano.'})};a.appendChild(cp);
+var sri=nuevo('a','btn','Abrir el SRI');sri.href='https://srienlinea.sri.gob.ec/';sri.target='_blank';sri.rel='noopener noreferrer';a.appendChild(sri);z.appendChild(a);
+var l=nuevo('label','','Cuando la emitas, anota el número');var n=nuevo('input');n.placeholder='001-001-000000123';n.value=o.factura||'';n.inputMode='numeric';n.maxLength=17;l.appendChild(n);z.appendChild(l);
+var g=nuevo('button','btn fuerte','Guardar número');g.type='button';g.onclick=function(){g.disabled=true;var v=VENTA;av.textContent='Guardando…';
+pedir({op:'conta',que:'factura',id:o.id,factura:n.value.trim(),chat:v.c.id,numero:v.c.numero||''}).then(function(x){if(v.turno===turno)pintarVenta(x)}).catch(function(e){g.disabled=false;av.textContent=e.message})};
+z.appendChild(g);z.appendChild(av)}
+$('chats-venta').onclick=function(){if(actual&&actual.id)verVenta(actual,actual.red!=='whatsapp'||ventana())};
+// Al crear una orden en el formulario de arriba, la pantalla se actualiza y el chat pasa a «Ganado».
+document.addEventListener('conta-cambio',function(e){if(VENTA&&VENTA.turno===turno&&!caja.hidden){var v=VENTA;pedir({op:'conta',que:'chat',chat:v.c.id,numero:v.c.numero||''}).then(function(r){if(v.turno!==turno)return;if(e.detail==='orden')marcarEtapa(v.c,'Ganado');pintarVenta(r)}).catch(function(){})}});
 // Bienvenida y menú: lo que se envía solo al primer mensaje de un contacto nuevo.
 function verAutomatico(){abierto='';var mio=++turno;caja.classList.add('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera('Respuesta automática','Primer mensaje de un contacto nuevo por WhatsApp','','');
 hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando…'));
