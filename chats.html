@@ -29,20 +29,38 @@
 .nada{padding:28px 16px;text-align:center;opacity:.7}
 #chats-der{display:none!important}#chats.abierto #chats-izq{display:none!important}#chats.abierto #chats-der{display:flex!important}
 @media (min-width:800px){#chats{grid-template-columns:340px minmax(0,1fr)}#chats-izq,#chats.abierto #chats-izq{display:flex!important;border-right:1px solid #d9d2c3}#chats-der,#chats.abierto #chats-der{display:flex!important}#chats-atras{display:none!important}}
+#chats-modo{display:flex;gap:4px;margin:10px 12px 0;padding:4px;border-radius:999px;background:#e7e0d2}
+#chats-modo button{flex:1;min-height:38px;margin:0;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#chats-modo button[aria-pressed=true]{background:#fffdf8;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#chats-redes{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 0;flex:none}
+#chats-redes button{flex:none;min-height:32px;margin:0;padding:0 11px;border-radius:999px;border:1px solid #d9d2c3;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+#chats-redes button[aria-pressed=true]{border-color:#A4825E;background:#A4825E;color:#fff;font-weight:700}
+#chats-escribir{flex:none;padding:8px 12px 12px;border-top:1px solid #d9d2c3;background:#fffdf8}
+#chats-escribir textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:64px;max-height:200px;padding:10px 12px;border:1px solid #d9d2c3;border-radius:12px;font:inherit;font-size:16px;background:#fff;color:inherit}
+#chats-escribir .pie{display:flex;gap:8px;align-items:center;margin-top:8px}
+#chats-escribir .pie span{flex:1;min-width:0;font-size:12px;opacity:.75}
+#chats .btn:disabled{opacity:.45;cursor:default}
+.comentario{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fffdf8;border:1px solid #d9d2c3;overflow-wrap:anywhere}
+.comentario.hijo{margin-left:28px}.comentario.mio{background:#233751;color:#F3EFE7;border-color:#233751}
+.comentario small{display:block;opacity:.65;font-size:11px}.comentario button{margin:8px 0 0}
 </style>
-<button type="button" id="chats-abrir" hidden>Chats</button>
-<div id="chats" role="dialog" aria-modal="true" aria-label="Chats de WhatsApp" hidden>
+<button type="button" id="chats-abrir" hidden>Bandeja</button>
+<div id="chats" role="dialog" aria-modal="true" aria-label="Bandeja de mensajes y comentarios" hidden>
 <section id="chats-izq">
-<div class="barra"><b>Chats<small>WhatsApp de Fundiseños</small></b><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
-<input id="chats-buscar" type="search" placeholder="Buscar nombre o número" aria-label="Buscar nombre o número">
+<div class="barra"><b>Bandeja<small>Mensajes y comentarios</small></b><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
+<div id="chats-modo" role="group" aria-label="Tipo"><button type="button" data-m="mensajes" aria-pressed="true">Mensajes</button><button type="button" data-m="comentarios" aria-pressed="false">Comentarios</button></div>
+<div id="chats-redes" role="group" aria-label="Filtrar por red"></div>
+<input id="chats-buscar" type="search" placeholder="Buscar" aria-label="Buscar">
 <div id="chats-filtros" role="group" aria-label="Filtrar chats"></div>
 <div id="chats-lista"></div>
 </section>
 <section id="chats-der">
 <div class="barra"><button type="button" class="btn" id="chats-atras" aria-label="Volver a la lista">‹</button><b id="chats-titulo">Conversación</b>
-<a class="btn" id="chats-llamar" hidden>Llamar</a><a class="btn fuerte" id="chats-wa" target="_blank" rel="noopener" hidden>Responder</a></div>
+<a class="btn" id="chats-llamar" hidden>Llamar</a><a class="btn fuerte" id="chats-wa" target="_blank" rel="noopener" hidden>Abrir</a></div>
 <div id="chats-ficha" hidden></div>
 <div id="chats-hilo"><p class="nada">Elige una conversación.</p></div>
+<div id="chats-escribir" hidden><textarea id="chats-texto" maxlength="1000" placeholder="Escribe tu respuesta" aria-label="Tu respuesta"></textarea>
+<div class="pie"><button type="button" class="btn" id="chats-sugerir">Sugerir respuesta</button><span id="chats-aviso" role="status"></span><button type="button" class="btn fuerte" id="chats-enviar">Enviar</button></div></div>
 </section>
 </div>
 <script>
@@ -51,43 +69,84 @@ var codigo=localStorage.getItem('pk')||'';
 if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\|[0-9a-f]{32,}$/.test(codigo))return;
 var U=codigo.split('|')[0],K=codigo.split('|')[1];
 var $=function(i){return document.getElementById(i)},lista=$('chats-lista'),hilo=$('chats-hilo'),caja=$('chats');
-var CHATS=[],sigue='',filtro='todos',abierto='',turno=0;
+var CHATS=[],sigue='',filtro='todos',red='',modo='mensajes',abierto='',turno=0,POSTS=[],sigueP='',actual=null,HILO=[],destino=null,borradores={};
+var REDES={whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok'};
 var FILTROS=[['todos','Todos',function(){return true}],['toca','Te toca',function(c){return c.teToca}],['interes','Interesados',function(c){return !!(c.ficha&&c.ficha.trabajo)}],['agente','Atendidos por el agente',function(c){return c.agente}],['leer','Sin leer',function(c){return c.sinLeer>0}]];
+var ERRORES={permiso:'Tu usuario no tiene permiso.',sesion:'Tu sesión venció. Cierra sesión en Ajustes y vuelve a entrar.',llave:'Tu sesión venció. Cierra sesión en Ajustes y vuelve a entrar.'};
 function pedir(extra){var c={op:'chats',k:K};for(var x in extra)c[x]=extra[x];
-return fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error);return r})}
+return fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(ERRORES[r.error]||r.error);return r})}
 function nuevo(tag,clase,texto){var n=document.createElement(tag);if(clase)n.className=clase;if(texto!==undefined)n.textContent=texto;return n}
 function fecha(f,o){var d=new Date(f);if(isNaN(d))return '';o.timeZone='America/Guayaquil';return d.toLocaleString('es-EC',o)}
 function corta(f){var hoy=fecha(Date.now(),{dateStyle:'short'});return fecha(f,{dateStyle:'short'})===hoy?fecha(f,{hour:'2-digit',minute:'2-digit'}):fecha(f,{day:'2-digit',month:'2-digit'})}
-function quien(c){return c.nombre||'+'+c.numero}
+function quien(c){return c.nombre||(c.numero?'+'+c.numero:'Persona')}
 function boton(t,f){var b=nuevo('button','fila');b.type='button';b.textContent=t;b.onclick=f;return b}
-function pintarFiltros(){var z=$('chats-filtros');z.textContent='';FILTROS.forEach(function(f){var n=CHATS.filter(f[2]).length;
-var b=nuevo('button','',f[1]+' '+n);b.type='button';b.setAttribute('aria-pressed',filtro===f[0]);b.onclick=function(){filtro=f[0];pintarLista()};z.appendChild(b)})}
-function pintarLista(){pintarFiltros();lista.textContent='';var q=$('chats-buscar').value.trim().toLowerCase();
-var regla=FILTROS.filter(function(f){return f[0]===filtro})[0][2];
-var ver=CHATS.filter(function(c){return regla(c)&&(!q||(quien(c)+' '+c.numero).toLowerCase().indexOf(q)>=0)});
-ver.forEach(function(c){var b=nuevo('button','fila');b.type='button';b.setAttribute('aria-current',c.id===abierto);
-b.appendChild(nuevo('span','cara',(c.nombre||'#').trim().charAt(0).toUpperCase()));var m=nuevo('span','medio'),s=nuevo('span');
-s.appendChild(nuevo('b','',quien(c)));s.appendChild(nuevo('time','',corta(c.fecha)));m.appendChild(s);m.appendChild(nuevo('small','',c.ultimo));
-[[c.teToca,'Te toca','toca'],[c.sinLeer,c.sinLeer+' sin leer',''],[c.ficha&&c.ficha.nivel==='alto','Interés alto','alto'],[c.ficha&&c.ficha.trabajo,c.ficha&&c.ficha.trabajo,''],[c.origen,c.origen,''],[c.baja,'No escribir','']]
-.forEach(function(e){if(e[0])m.appendChild(nuevo('em','etiqueta '+e[2],e[1]))});b.appendChild(m);b.onclick=function(){abrir(c)};lista.appendChild(b)});
-if(!ver.length)lista.appendChild(nuevo('p','nada',CHATS.length?'Ningún chat con ese filtro.':'Todavía no hay conversaciones.'));
-if(sigue)lista.appendChild(boton('Cargar más chats',function(){this.disabled=true;cargar(sigue)}))}
-function cargar(cursor){return pedir(cursor?{cursor:cursor}:{}).then(function(r){CHATS=cursor?CHATS.concat(r.chats):r.chats;sigue=r.cursor;pintarLista()}).catch(function(){
-lista.textContent='';lista.appendChild(nuevo('p','nada','No se pudo cargar.'));lista.appendChild(boton('Reintentar',function(){cargar()}))})}
+function chip(z,t,activo,f){var b=nuevo('button','',t);b.type='button';b.setAttribute('aria-pressed',activo);b.onclick=f;z.appendChild(b)}
+function pintarFiltros(){var r=$('chats-redes'),z=$('chats-filtros');r.textContent=z.textContent='';
+var redes=modo==='mensajes'?['whatsapp','instagram','facebook']:['instagram','facebook','tiktok'];
+chip(r,'Todas las redes',!red,function(){red='';pintarLista()});redes.forEach(function(x){chip(r,REDES[x],red===x,function(){red=x;pintarLista()})});
+if(modo!=='mensajes'){z.hidden=true;return}z.hidden=false;
+FILTROS.forEach(function(f){chip(z,f[1]+' '+CHATS.filter(function(c){return (!red||c.red===red)&&f[2](c)}).length,filtro===f[0],function(){filtro=f[0];pintarLista()})})}
+function fila(id,letra,titulo,cuando_,texto,etiquetas,f){var b=nuevo('button','fila');b.type='button';b.setAttribute('aria-current',id===abierto);
+b.appendChild(nuevo('span','cara',letra));var m=nuevo('span','medio'),s=nuevo('span');s.appendChild(nuevo('b','',titulo));s.appendChild(nuevo('time','',cuando_));m.appendChild(s);m.appendChild(nuevo('small','',texto));
+etiquetas.forEach(function(e){if(e[0])m.appendChild(nuevo('em','etiqueta '+(e[2]||''),e[1]))});b.appendChild(m);b.onclick=f;lista.appendChild(b)}
+function pintarLista(){pintarFiltros();lista.textContent='';var q=$('chats-buscar').value.trim().toLowerCase(),n=0;
+if(modo==='mensajes'){var regla=FILTROS.filter(function(f){return f[0]===filtro})[0][2];
+CHATS.forEach(function(c){if((red&&c.red!==red)||!regla(c)||(q&&(quien(c)+' '+c.numero+' '+c.ultimo).toLowerCase().indexOf(q)<0))return;n++;
+fila(c.id,quien(c).replace(/^\+/,'#').charAt(0).toUpperCase(),quien(c),corta(c.fecha),c.ultimo,[[true,REDES[c.red]||c.red],[c.teToca,'Te toca','toca'],[c.sinLeer,c.sinLeer+' sin leer'],[c.ficha&&c.ficha.nivel==='alto','Interés alto','alto'],[c.ficha&&c.ficha.trabajo,c.ficha&&c.ficha.trabajo],[c.origen,c.origen],[c.baja,'No escribir']],function(){abrir(c)})})}
+else POSTS.forEach(function(p){if((red&&p.red!==red)||(q&&p.texto.toLowerCase().indexOf(q)<0))return;n++;
+fila(p.id,(REDES[p.red]||'?').charAt(0),REDES[p.red]||p.red,corta(p.fecha),p.texto||'Publicación sin texto',[[p.cuantos,p.cuantos+' comentario'+(p.cuantos===1?'':'s'),'toca']],function(){abrirPost(p)})});
+if(!n)lista.appendChild(nuevo('p','nada',(modo==='mensajes'?CHATS:POSTS).length?'Nada con ese filtro.':'Todavía no hay nada aquí.'));
+var mas=modo==='mensajes'?sigue:sigueP;if(mas)lista.appendChild(boton('Cargar más',function(){this.disabled=true;cargar(mas)}))}
+function cargar(cursor){var m=modo,d=cursor?{cursor:cursor}:{};if(m==='comentarios')d.que='posts';
+return pedir(d).then(function(r){if(m==='mensajes'){CHATS=cursor?CHATS.concat(r.chats):r.chats;sigue=r.cursor}else{POSTS=cursor?POSTS.concat(r.posts):r.posts;sigueP=r.cursor}if(m===modo)pintarLista()}).catch(function(e){
+if(m!==modo)return;lista.textContent='';lista.appendChild(nuevo('p','nada','No se pudo cargar. '+e.message));lista.appendChild(boton('Reintentar',function(){cargar()}))})}
 function pintarFicha(c){var z=$('chats-ficha'),f=c.ficha||{};z.textContent='';
-[['Trabajo',f.trabajo],['Sector',f.ciudad],['Medidas',f.medidas],['Plazo',f.plazo],['Interés',f.nivel],['Llegó por',c.origen],['Número','+'+c.numero]].forEach(function(x){
+[['Red',REDES[c.red]],['Trabajo',f.trabajo],['Sector',f.ciudad],['Medidas',f.medidas],['Plazo',f.plazo],['Interés',f.nivel],['Llegó por',c.origen],['Número',c.numero&&'+'+c.numero]].forEach(function(x){
 if(!x[1])return;var s=nuevo('span');s.appendChild(nuevo('small','',x[0]));s.appendChild(document.createTextNode(x[1]));z.appendChild(s)});z.hidden=false}
-// El puente entrega del más nuevo al más antiguo: en pantalla va al revés, como en WhatsApp.
-function globos(r){var caja_=document.createDocumentFragment(),dia='';
-if(r.cursor)caja_.appendChild(boton('Ver anteriores',function(){var b=this,t=turno;b.disabled=true;pedir({id:abierto,cursor:r.cursor}).then(function(x){if(t!==turno)return;var alto=hilo.scrollHeight;b.remove();hilo.insertBefore(globos(x),hilo.firstChild);hilo.scrollTop=hilo.scrollHeight-alto}).catch(function(){b.disabled=false})}));
-r.mensajes.slice().reverse().forEach(function(x){var d=fecha(x.fecha,{weekday:'long',day:'numeric',month:'long'});
-if(d!==dia){dia=d;var s=nuevo('div','dia');s.appendChild(nuevo('span','',d));caja_.appendChild(s)}
+function escribir(clave,aviso,puede){actual.clave=clave;$('chats-escribir').hidden=false;var t=$('chats-texto');t.value=borradores[clave]||'';t.disabled=!puede;
+$('chats-enviar').disabled=$('chats-sugerir').disabled=!puede;$('chats-aviso').textContent=aviso||''}
+// Lo más nuevo llega primero: en pantalla va al revés. WhatsApp solo admite texto libre 24 horas.
+function ventana(){var ultimo=HILO.filter(function(x){return x.de==='cliente'}).pop();return !!ultimo&&Date.now()-Date.parse(ultimo.fecha)<864e5}
+function globos(mensajes,cursor){var caja_=document.createDocumentFragment(),dia='';
+if(cursor)caja_.appendChild(boton('Ver anteriores',function(){var b=this,t=turno;b.disabled=true;pedir({id:actual.id,cuenta:actual.cuenta,cursor:cursor}).then(function(x){if(t!==turno)return;var alto=hilo.scrollHeight;b.remove();hilo.insertBefore(globos(x.mensajes.slice().reverse(),x.cursor),hilo.firstChild);hilo.scrollTop=hilo.scrollHeight-alto}).catch(function(){b.disabled=false})}));
+mensajes.forEach(function(x){var d=fecha(x.fecha,{weekday:'long',day:'numeric',month:'long'});if(d!==dia){dia=d;var s=nuevo('div','dia');s.appendChild(nuevo('span','',d));caja_.appendChild(s)}
 var g=nuevo('div','globo '+x.de,x.texto);g.appendChild(nuevo('small','',fecha(x.fecha,{hour:'2-digit',minute:'2-digit'})));caja_.appendChild(g)});return caja_}
-function abrir(c){turno++;var t=turno;abierto=c.id;caja.classList.add('abierto');pintarLista();pintarFicha(c);
-var tit=$('chats-titulo');tit.textContent=quien(c);if(c.nombre)tit.appendChild(nuevo('small','','+'+c.numero));
-$('chats-wa').href='https://wa.me/'+c.numero;$('chats-llamar').href='tel:+'+c.numero;$('chats-wa').hidden=$('chats-llamar').hidden=!c.numero;
-hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando conversación…'));
-pedir({id:c.id}).then(function(r){if(t!==turno)return;hilo.textContent='';hilo.appendChild(globos(r));hilo.scrollTop=hilo.scrollHeight}).catch(function(){if(t!==turno)return;hilo.textContent='';hilo.appendChild(boton('No se pudo cargar. Reintentar',function(){abrir(c)}))})}
+function cabecera(titulo,sub,enlace,llamar){var t=$('chats-titulo');t.textContent=titulo;if(sub)t.appendChild(nuevo('small','',sub));
+$('chats-wa').hidden=!enlace;if(enlace)$('chats-wa').href=enlace;$('chats-llamar').hidden=!llamar;if(llamar)$('chats-llamar').href=llamar}
+function preparar(id){turno++;abierto=id;destino=null;HILO=[];caja.classList.add('abierto');pintarLista();$('chats-escribir').hidden=true;hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando…'));return turno}
+function falla(t,otra){return function(e){if(t!==turno)return;hilo.textContent='';hilo.appendChild(nuevo('p','nada','No se pudo cargar. '+e.message));hilo.appendChild(boton('Reintentar',otra))}}
+function abrir(c){var t=preparar(c.id);actual=c;pintarFicha(c);cabecera(quien(c),c.numero?'+'+c.numero:REDES[c.red],c.numero?'https://wa.me/'+c.numero:'',c.numero?'tel:+'+c.numero:'');
+pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;HILO=r.mensajes.slice().reverse();hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
+var fuera=c.red==='whatsapp'&&!ventana();escribir('m'+c.id,fuera?'Pasaron 24 h desde su último mensaje: respóndele con «Abrir».':c.baja?'Pidió no recibir mensajes.':'',!fuera)}).catch(falla(t,function(){abrir(c)}))}
+function abrirPost(p){var t=preparar(p.id);actual={post:p};$('chats-ficha').hidden=true;cabecera(REDES[p.red]||p.red,'Comentarios',p.enlace,'');
+pedir({que:'comentarios',post:p.id,cuenta:p.cuenta}).then(function(r){if(t!==turno)return;hilo.textContent='';hilo.appendChild(nuevo('div','comentario',p.texto||'Publicación sin texto'));
+if(!r.comentarios.length)hilo.appendChild(nuevo('p','nada','Sin comentarios por ahora.'));
+r.comentarios.forEach(function(x){var d=nuevo('div','comentario'+(x.hijo?' hijo':'')+(x.mio?' mio':''));d.appendChild(nuevo('b','',x.nombre));d.appendChild(nuevo('div','',x.texto));d.appendChild(nuevo('small','',fecha(x.fecha,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})));
+if(x.responder&&!x.mio){var b=nuevo('button','btn','Responder');b.type='button';b.onclick=function(){destino=x;escribir('c'+x.id,'Respuesta pública a '+x.nombre,true);$('chats-texto').focus()};d.appendChild(b)}hilo.appendChild(d)})}).catch(falla(t,function(){abrirPost(p)}))}
+$('chats-texto').oninput=function(){if(actual)borradores[actual.clave]=this.value};
+$('chats-texto').onkeydown=function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('chats-enviar').click()};
+$('chats-sugerir').onclick=function(){var b=this,t=turno,clave=actual.clave;
+var mensajes=destino?[{de:'cliente',texto:destino.texto}]:HILO.map(function(x){return {de:x.de,texto:x.texto}}).slice(-12);
+b.disabled=true;$('chats-aviso').textContent='Pensando…';
+pedir({que:'sugerir',mensajes:mensajes,publico:!!destino}).then(function(r){if(t!==turno||clave!==actual.clave)return;$('chats-texto').value=borradores[clave]=r.respuesta;$('chats-aviso').textContent='Revísala antes de enviar.';b.disabled=false})
+.catch(function(e){if(t!==turno)return;$('chats-aviso').textContent=e.message;b.disabled=false})};
+// Nada sale solo: cada envío es un clic, y el botón se bloquea para no repetirlo.
+$('chats-enviar').onclick=function(){var b=this,t=turno,texto=$('chats-texto').value.trim(),c=actual,d=destino;if(!texto||b.disabled)return;
+b.disabled=true;$('chats-aviso').textContent='Enviando…';
+pedir(d?{que:'responder',post:c.post.id,cuenta:c.post.cuenta,comentario:d.id,texto:texto}:{que:'enviar',id:c.id,cuenta:c.cuenta,texto:texto}).then(function(){
+delete borradores[c.clave];if(t!==turno)return;$('chats-texto').value='';$('chats-aviso').textContent='Enviado.';b.disabled=false;
+if(d){var h=nuevo('div','comentario hijo mio');h.appendChild(nuevo('b','','Fundiseños'));h.appendChild(nuevo('div','',texto));hilo.appendChild(h)}
+else{HILO.push({de:'taller',texto:texto,fecha:new Date().toISOString()});var g=nuevo('div','globo taller',texto);g.appendChild(nuevo('small','','ahora'));hilo.appendChild(g)}hilo.scrollTop=hilo.scrollHeight})
+.catch(function(e){if(t!==turno)return;$('chats-aviso').textContent='No se envió. '+e.message;b.disabled=false})};
+// Mientras un chat está abierto, los mensajes nuevos del cliente aparecen solos.
+setInterval(function(){if(caja.hidden||document.hidden||modo!=='mensajes'||!abierto||!actual||!actual.id)return;var t=turno,c=actual;
+pedir({id:c.id,cuenta:c.cuenta}).then(function(r){if(t!==turno)return;var nuevos=r.mensajes.slice().reverse(),ultimo=function(l){var x=l.filter(function(m){return m.de==='cliente'}).pop();return x?x.fecha:''};
+if(ultimo(nuevos)===ultimo(HILO))return;HILO=nuevos;hilo.textContent='';hilo.appendChild(globos(HILO,r.cursor));hilo.scrollTop=hilo.scrollHeight;
+if(c.red==='whatsapp'&&ventana()){$('chats-texto').disabled=$('chats-enviar').disabled=$('chats-sugerir').disabled=false;$('chats-aviso').textContent=''}}).catch(function(){})},20000);
+[].forEach.call(document.querySelectorAll('#chats-modo button'),function(b){b.onclick=function(){modo=b.dataset.m;red='';abierto='';turno++;
+[].forEach.call(document.querySelectorAll('#chats-modo button'),function(x){x.setAttribute('aria-pressed',x===b)});
+caja.classList.remove('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;cabecera(modo==='mensajes'?'Conversación':'Comentarios','','','');hilo.textContent='';hilo.appendChild(nuevo('p','nada',modo==='mensajes'?'Elige una conversación.':'Elige una publicación.'));
+lista.textContent='';lista.appendChild(nuevo('p','nada','Cargando…'));cargar()}});
 function cerrar(){caja.hidden=true;caja.classList.remove('abierto');document.body.style.overflow='';$('chats-abrir').focus()}
 $('chats-abrir').onclick=function(){caja.hidden=false;document.body.style.overflow='hidden';cargar()};
 $('chats-cerrar').onclick=cerrar;$('chats-buscar').oninput=pintarLista;
