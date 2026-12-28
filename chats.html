@@ -1,0 +1,99 @@
+<style>
+#chats-abrir{position:fixed;right:14px;bottom:148px;z-index:40;min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#233751;color:#F3EFE7;font:700 14px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+#chats{position:fixed;inset:0;z-index:99990;display:grid;grid-template-columns:minmax(0,1fr);background:#F3EFE7;color:#233751;font:15px/1.4 system-ui,sans-serif}
+#chats[hidden],#chats-abrir[hidden],#chats [hidden]{display:none!important}
+#chats section{display:flex;flex-direction:column;min-height:0;min-width:0}
+#chats .barra{display:flex;gap:10px;align-items:center;min-height:62px;padding:8px 12px;background:#233751;color:#F3EFE7;box-sizing:border-box}
+.barra b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.barra b small{display:block;font-weight:400;opacity:.75;font-size:12px}
+#chats .btn{min-height:40px;margin:0;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid #A4825E;background:transparent;color:inherit;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+#chats .btn.fuerte{background:#A4825E;color:#fff;font-weight:700}
+#chats-buscar{margin:10px 12px 0;padding:11px 14px;font-size:16px;border:1px solid #d9d2c3;border-radius:999px;background:#fffdf8;color:inherit}
+#chats-filtros{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;flex:none}
+#chats-filtros button{flex:none;min-height:36px;margin:0;padding:0 13px;border-radius:999px;border:1px solid #d9d2c3;background:#fffdf8;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+#chats-filtros button[aria-pressed=true]{background:#233751;border-color:#233751;color:#F3EFE7;font-weight:700}
+#chats-lista,#chats-hilo{flex:1;overflow:auto;min-height:0}
+#chats .fila{display:flex;gap:11px;width:100%;box-sizing:border-box;text-align:left;margin:0;padding:11px 12px;border:0;border-bottom:1px solid #e2dccf;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#chats .fila:hover,#chats .fila[aria-current=true]{background:#fffdf8}
+.cara{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#233751;color:#F3EFE7;font-weight:700}
+.medio{flex:1;min-width:0}.medio span{display:flex;gap:8px;align-items:baseline}.medio b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.medio time{font-size:12px;opacity:.65}
+.medio small{display:block;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.etiqueta{display:inline-block;margin:4px 4px 0 0;padding:1px 8px;border-radius:999px;font-size:11px;font-style:normal;background:#e7e0d2}
+.etiqueta.toca,.etiqueta.alto{background:#F6DCD5;color:#8A2D17;font-weight:700}
+#chats-ficha{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;background:#fffdf8;border-bottom:1px solid #e2dccf;font-size:13px}
+#chats-ficha span small{display:block;opacity:.6;font-size:11px}
+#chats-hilo{padding:12px}
+.dia{text-align:center;margin:12px 0}.dia span{display:inline-block;padding:2px 12px;border-radius:999px;background:#e7e0d2;font-size:12px}
+.globo{width:fit-content;max-width:82%;margin:0 0 8px;padding:9px 12px;border-radius:14px 14px 14px 4px;background:#fffdf8;border:1px solid #d9d2c3;white-space:pre-wrap;overflow-wrap:anywhere}
+.globo.taller{margin-left:auto;border-radius:14px 14px 4px 14px;background:#233751;color:#F3EFE7;border-color:#233751}
+.globo small{display:block;opacity:.6;font-size:11px;margin-top:3px;text-align:right}
+.nada{padding:28px 16px;text-align:center;opacity:.7}
+#chats-der{display:none!important}#chats.abierto #chats-izq{display:none!important}#chats.abierto #chats-der{display:flex!important}
+@media (min-width:800px){#chats{grid-template-columns:340px minmax(0,1fr)}#chats-izq,#chats.abierto #chats-izq{display:flex!important;border-right:1px solid #d9d2c3}#chats-der,#chats.abierto #chats-der{display:flex!important}#chats-atras{display:none!important}}
+</style>
+<button type="button" id="chats-abrir" hidden>Chats</button>
+<div id="chats" role="dialog" aria-modal="true" aria-label="Chats de WhatsApp" hidden>
+<section id="chats-izq">
+<div class="barra"><b>Chats<small>WhatsApp de Fundiseños</small></b><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
+<input id="chats-buscar" type="search" placeholder="Buscar nombre o número" aria-label="Buscar nombre o número">
+<div id="chats-filtros" role="group" aria-label="Filtrar chats"></div>
+<div id="chats-lista"></div>
+</section>
+<section id="chats-der">
+<div class="barra"><button type="button" class="btn" id="chats-atras" aria-label="Volver a la lista">‹</button><b id="chats-titulo">Conversación</b>
+<a class="btn" id="chats-llamar" hidden>Llamar</a><a class="btn fuerte" id="chats-wa" target="_blank" rel="noopener" hidden>Responder</a></div>
+<div id="chats-ficha" hidden></div>
+<div id="chats-hilo"><p class="nada">Elige una conversación.</p></div>
+</section>
+</div>
+<script>
+(function(){
+var codigo=localStorage.getItem('pk')||'';
+if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\|[0-9a-f]{32,}$/.test(codigo))return;
+var U=codigo.split('|')[0],K=codigo.split('|')[1];
+var $=function(i){return document.getElementById(i)},lista=$('chats-lista'),hilo=$('chats-hilo'),caja=$('chats');
+var CHATS=[],sigue='',filtro='todos',abierto='',turno=0;
+var FILTROS=[['todos','Todos',function(){return true}],['toca','Te toca',function(c){return c.teToca}],['interes','Interesados',function(c){return !!(c.ficha&&c.ficha.trabajo)}],['agente','Atendidos por el agente',function(c){return c.agente}],['leer','Sin leer',function(c){return c.sinLeer>0}]];
+function pedir(extra){var c={op:'chats',k:K};for(var x in extra)c[x]=extra[x];
+return fetch(U,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(c),referrerPolicy:'no-referrer'}).then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error);return r})}
+function nuevo(tag,clase,texto){var n=document.createElement(tag);if(clase)n.className=clase;if(texto!==undefined)n.textContent=texto;return n}
+function fecha(f,o){var d=new Date(f);if(isNaN(d))return '';o.timeZone='America/Guayaquil';return d.toLocaleString('es-EC',o)}
+function corta(f){var hoy=fecha(Date.now(),{dateStyle:'short'});return fecha(f,{dateStyle:'short'})===hoy?fecha(f,{hour:'2-digit',minute:'2-digit'}):fecha(f,{day:'2-digit',month:'2-digit'})}
+function quien(c){return c.nombre||'+'+c.numero}
+function boton(t,f){var b=nuevo('button','fila');b.type='button';b.textContent=t;b.onclick=f;return b}
+function pintarFiltros(){var z=$('chats-filtros');z.textContent='';FILTROS.forEach(function(f){var n=CHATS.filter(f[2]).length;
+var b=nuevo('button','',f[1]+' '+n);b.type='button';b.setAttribute('aria-pressed',filtro===f[0]);b.onclick=function(){filtro=f[0];pintarLista()};z.appendChild(b)})}
+function pintarLista(){pintarFiltros();lista.textContent='';var q=$('chats-buscar').value.trim().toLowerCase();
+var regla=FILTROS.filter(function(f){return f[0]===filtro})[0][2];
+var ver=CHATS.filter(function(c){return regla(c)&&(!q||(quien(c)+' '+c.numero).toLowerCase().indexOf(q)>=0)});
+ver.forEach(function(c){var b=nuevo('button','fila');b.type='button';b.setAttribute('aria-current',c.id===abierto);
+b.appendChild(nuevo('span','cara',(c.nombre||'#').trim().charAt(0).toUpperCase()));var m=nuevo('span','medio'),s=nuevo('span');
+s.appendChild(nuevo('b','',quien(c)));s.appendChild(nuevo('time','',corta(c.fecha)));m.appendChild(s);m.appendChild(nuevo('small','',c.ultimo));
+[[c.teToca,'Te toca','toca'],[c.sinLeer,c.sinLeer+' sin leer',''],[c.ficha&&c.ficha.nivel==='alto','Interés alto','alto'],[c.ficha&&c.ficha.trabajo,c.ficha&&c.ficha.trabajo,''],[c.origen,c.origen,''],[c.baja,'No escribir','']]
+.forEach(function(e){if(e[0])m.appendChild(nuevo('em','etiqueta '+e[2],e[1]))});b.appendChild(m);b.onclick=function(){abrir(c)};lista.appendChild(b)});
+if(!ver.length)lista.appendChild(nuevo('p','nada',CHATS.length?'Ningún chat con ese filtro.':'Todavía no hay conversaciones.'));
+if(sigue)lista.appendChild(boton('Cargar más chats',function(){this.disabled=true;cargar(sigue)}))}
+function cargar(cursor){return pedir(cursor?{cursor:cursor}:{}).then(function(r){CHATS=cursor?CHATS.concat(r.chats):r.chats;sigue=r.cursor;pintarLista()}).catch(function(){
+lista.textContent='';lista.appendChild(nuevo('p','nada','No se pudo cargar.'));lista.appendChild(boton('Reintentar',function(){cargar()}))})}
+function pintarFicha(c){var z=$('chats-ficha'),f=c.ficha||{};z.textContent='';
+[['Trabajo',f.trabajo],['Sector',f.ciudad],['Medidas',f.medidas],['Plazo',f.plazo],['Interés',f.nivel],['Llegó por',c.origen],['Número','+'+c.numero]].forEach(function(x){
+if(!x[1])return;var s=nuevo('span');s.appendChild(nuevo('small','',x[0]));s.appendChild(document.createTextNode(x[1]));z.appendChild(s)});z.hidden=false}
+// El puente entrega del más nuevo al más antiguo: en pantalla va al revés, como en WhatsApp.
+function globos(r){var caja_=document.createDocumentFragment(),dia='';
+if(r.cursor)caja_.appendChild(boton('Ver anteriores',function(){var b=this,t=turno;b.disabled=true;pedir({id:abierto,cursor:r.cursor}).then(function(x){if(t!==turno)return;var alto=hilo.scrollHeight;b.remove();hilo.insertBefore(globos(x),hilo.firstChild);hilo.scrollTop=hilo.scrollHeight-alto}).catch(function(){b.disabled=false})}));
+r.mensajes.slice().reverse().forEach(function(x){var d=fecha(x.fecha,{weekday:'long',day:'numeric',month:'long'});
+if(d!==dia){dia=d;var s=nuevo('div','dia');s.appendChild(nuevo('span','',d));caja_.appendChild(s)}
+var g=nuevo('div','globo '+x.de,x.texto);g.appendChild(nuevo('small','',fecha(x.fecha,{hour:'2-digit',minute:'2-digit'})));caja_.appendChild(g)});return caja_}
+function abrir(c){turno++;var t=turno;abierto=c.id;caja.classList.add('abierto');pintarLista();pintarFicha(c);
+var tit=$('chats-titulo');tit.textContent=quien(c);if(c.nombre)tit.appendChild(nuevo('small','','+'+c.numero));
+$('chats-wa').href='https://wa.me/'+c.numero;$('chats-llamar').href='tel:+'+c.numero;$('chats-wa').hidden=$('chats-llamar').hidden=!c.numero;
+hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando conversación…'));
+pedir({id:c.id}).then(function(r){if(t!==turno)return;hilo.textContent='';hilo.appendChild(globos(r));hilo.scrollTop=hilo.scrollHeight}).catch(function(){if(t!==turno)return;hilo.textContent='';hilo.appendChild(boton('No se pudo cargar. Reintentar',function(){abrir(c)}))})}
+function cerrar(){caja.hidden=true;caja.classList.remove('abierto');document.body.style.overflow='';$('chats-abrir').focus()}
+$('chats-abrir').onclick=function(){caja.hidden=false;document.body.style.overflow='hidden';cargar()};
+$('chats-cerrar').onclick=cerrar;$('chats-buscar').oninput=pintarLista;
+$('chats-atras').onclick=function(){caja.classList.remove('abierto')};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!caja.hidden)cerrar()});
+// El botón solo aparece si el puente confirma el permiso.
+pedir({}).then(function(r){CHATS=r.chats;sigue=r.cursor;pintarLista();$('chats-abrir').hidden=false}).catch(function(){});
+})();
+</script>
