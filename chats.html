@@ -108,12 +108,17 @@ html[data-tema=oscuro] .globo.taller,html[data-tema=oscuro] .comentario.mio{back
 #chats .globo .enlace{color:inherit;text-decoration:underline;overflow-wrap:anywhere}#chats .prev{display:block;width:260px;max-width:100%;margin-top:6px;border:1px solid rgba(128,128,128,.35);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none;text-align:left}
 #chats .prev img{display:block;width:100%;height:150px;object-fit:cover}#chats .prev img[hidden]{display:none}#chats .prev strong,#chats .prev small{display:block;padding:0 10px}#chats .prev strong{margin-top:8px;padding-top:0;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#chats .prev small{padding-bottom:8px;opacity:.7;text-align:left}
 #chats .incr{margin-top:6px;max-width:100%}#chats .incr iframe{display:block;max-width:100%;border:0;border-radius:10px;background:#fff}
-#chats #chats-avisos{padding:0;min-width:40px;width:40px;flex:none}#chats-cita{font-size:13px;margin:0 0 8px;border-left:3px solid #A4825E;padding-left:8px}#chats-adjunto audio{max-width:240px;vertical-align:middle;margin-right:8px}#chats .cita{font-size:12px;opacity:.75;border-left:3px solid #A4825E;padding-left:6px;margin-bottom:4px}#chats .estado.read,#chats .estado.played{color:#4FB8F0;font-weight:700}#chats .estado.failed{font-weight:700}#chats .citar{background:none;border:0;color:inherit;font:inherit;opacity:.75;cursor:pointer;margin-left:10px;padding:2px 0}
+#chats #chats-avisos,#chats .btn.icono{padding:0;min-width:40px;width:40px;flex:none}
+#chats .horas{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:90px}#chats .horas i{display:block;background:#A4825E;border-radius:3px 3px 0 0;min-height:2px}#chats .horas-pie{display:flex;justify-content:space-between;font-size:11px;opacity:.7}
+#chats .tabla{width:100%;border-collapse:collapse;font-size:13px}#chats .tabla th,#chats .tabla td{padding:7px 6px;border-bottom:1px solid var(--l);text-align:right}#chats .tabla th:first-child,#chats .tabla td:first-child{text-align:left}
+#chats .auto{width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:12px}#chats .auto label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700}#chats .auto textarea,#chats .auto input[type=time]{font:inherit;font-size:16px;font-weight:400;padding:9px 11px;border-radius:10px;box-sizing:border-box}#chats .auto textarea{width:100%;min-height:86px}
+#chats .auto .dias{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font-size:14px}#chats .auto .interruptor{flex-direction:row;align-items:center;gap:10px;font-size:15px}#chats .auto .interruptor input{width:22px;height:22px}
+#chats .auto .vista-previa{white-space:pre-wrap;margin:0;max-width:100%}#chats-cita{font-size:13px;margin:0 0 8px;border-left:3px solid #A4825E;padding-left:8px}#chats-adjunto audio{max-width:240px;vertical-align:middle;margin-right:8px}#chats .cita{font-size:12px;opacity:.75;border-left:3px solid #A4825E;padding-left:6px;margin-bottom:4px}#chats .estado.read,#chats .estado.played{color:#4FB8F0;font-weight:700}#chats .estado.failed{font-weight:700}#chats .citar{background:none;border:0;color:inherit;font:inherit;opacity:.75;cursor:pointer;margin-left:10px;padding:2px 0}
 </style>
 <button type="button" id="chats-abrir" hidden>Bandeja</button>
 <div id="chats" role="dialog" aria-modal="true" aria-label="Bandeja de mensajes y comentarios" hidden>
 <section id="chats-izq">
-<div class="barra"><b>Bandeja<small>Mensajes y comentarios</small></b><button type="button" class="btn" id="chats-avisos" aria-label="Avisos" title="Avisos">🔔</button><button type="button" class="btn" id="chats-tiempos">⏱ Tiempos</button><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
+<div class="barra"><b>Bandeja</b><button type="button" class="btn" id="chats-avisos" aria-label="Avisos" title="Avisos">🔔</button><button type="button" class="btn icono" id="chats-tiempos" aria-label="Reportes" title="Reportes">📊</button><button type="button" class="btn icono" id="chats-auto" aria-label="Respuesta automática" title="Respuesta automática">🤖</button><button type="button" class="btn" id="chats-cerrar">Cerrar</button></div>
 <div id="chats-modo" role="group" aria-label="Tipo"><button type="button" data-m="mensajes" aria-pressed="true">Mensajes</button><button type="button" data-m="comentarios" aria-pressed="false">Comentarios</button></div>
 <div id="chats-redes" role="group" aria-label="Filtrar por red"></div>
 <input id="chats-buscar" type="search" placeholder="Buscar" aria-label="Buscar">
@@ -400,7 +405,10 @@ function sonar(){if(!SONIDO)return;[880,1175].forEach(function(f,i){var o=SONIDO
 function insignia(){var n=CHATS.filter(function(c){return c.sinLeer&&!(c.crm&&c.crm.resuelto)}).length;$('chats-abrir').textContent=n?'Bandeja · '+n:'Bandeja';document.title=(n?'('+n+') ':'')+TITULO}
 function revisar(chats){var nuevos=BASE?chats.filter(function(c){return c.sinLeer>(BASE[c.id]||0)&&!(c.id===abierto&&!caja.hidden&&!document.hidden)}):[];
 BASE=BASE||{};chats.forEach(function(c){BASE[c.id]=c.sinLeer||0});insignia();if(!nuevos.length||!AVISOS)return;sonar();
-if(window.Notification&&Notification.permission==='granted')try{var av=new Notification(nuevos.length>1?nuevos.length+' chats con mensajes nuevos':'Mensaje nuevo de '+quien(nuevos[0]),{tag:'bandeja'});av.onclick=function(){window.focus();av.close()}}catch(e){}}
+if(window.Notification&&Notification.permission==='granted')avisar(nuevos.length>1?nuevos.length+' chats con mensajes nuevos':'Mensaje nuevo de '+quien(nuevos[0]))}
+// En teléfonos el aviso lo muestra la app instalada; en computador basta el navegador.
+function avisar(t){var directo=function(){try{var av=new Notification(t,{tag:'bandeja'});av.onclick=function(){window.focus();av.close()}}catch(e){}};
+if(!navigator.serviceWorker)return directo();navigator.serviceWorker.getRegistration().then(function(g){if(!g)return directo();return g.showNotification(t,{tag:'bandeja',icon:'icono-192.png'})}).catch(directo)}
 function pintarAvisos(){var b=$('chats-avisos');b.textContent=AVISOS?'🔔':'🔕';b.setAttribute('aria-pressed',AVISOS)}
 $('chats-avisos').onclick=function(){var pide=window.Notification&&Notification.permission==='default';AVISOS=pide?true:!AVISOS;localStorage.setItem('avisos',AVISOS?'si':'no');pintarAvisos();if(pide)Notification.requestPermission();if(AVISOS)setTimeout(sonar,50)};
 pintarAvisos();
@@ -423,7 +431,7 @@ $('chats-abrir').onclick=function(){caja.hidden=false;document.body.style.overfl
 $('chats-cerrar').onclick=cerrar;
 // Reporte de tiempo de respuesta, en el panel de la conversación.
 function duracion(m){if(m===null||m===undefined)return '—';if(m<1)return 'menos de 1 min';if(m<60)return m+' min';if(m<1440)return (m/60).toFixed(1).replace('.0','').replace('.',',')+' h';return (m/1440).toFixed(1).replace('.0','').replace('.',',')+' d'}
-function verTiempos(dias){abierto='';var mio=++turno;caja.classList.add('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera('Tiempo de respuesta','','','');
+function verTiempos(dias){abierto='';var mio=++turno;caja.classList.add('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera('Reportes','','','');
 hilo.textContent='';hilo.appendChild(nuevo('p','nada','Calculando… puede tardar unos segundos.'));
 pedir({que:'tiempos',dias:dias}).then(function(r){if(mio!==turno)return;hilo.textContent='';var z=nuevo('div','tiempos');hilo.appendChild(z);
 var per=nuevo('div','periodo');[7,30].forEach(function(d){var b=nuevo('button','btn'+(d===dias?' fuerte':''),'Últimos '+d+' días');b.type='button';b.setAttribute('aria-pressed',d===dias);b.onclick=function(){verTiempos(d)};per.appendChild(b)});z.appendChild(per);
@@ -432,11 +440,47 @@ var k=nuevo('div','kpis');[['Respuesta típica',duracion(r.mediana),'la mitad se
 var barras=function(titulo,filas){z.appendChild(nuevo('h3','',titulo));var max=Math.max.apply(null,filas.map(function(f){return f[1]}).concat(1));
 filas.forEach(function(f){var d=nuevo('div','barra-t'),v=nuevo('div','via'),i=nuevo('i');i.style.width=(f[1]*100/max)+'%';v.appendChild(i);d.appendChild(nuevo('span','',f[0]));d.appendChild(v);d.appendChild(nuevo('b','',f[2]));z.appendChild(d)})};
 barras('Cuánto tardamos',['Hasta 5 min','5 a 60 min','1 a 24 h','Más de 1 día'].map(function(n,i){return [n,r.tramos[i],String(r.tramos[i])]}));
+masReportes(z,r,barras);
 if(r.redes.length){z.appendChild(nuevo('h3','','Por red'));r.redes.forEach(function(x){var d=nuevo('div','fila-t');d.appendChild(nuevo('span','',REDES[x.red]||x.red));d.appendChild(nuevo('b','',duracion(x.mediana)));d.appendChild(nuevo('small','',x.n+(x.n===1?' respuesta':' respuestas')));z.appendChild(d)})}
 if(r.lentas.length){z.appendChild(nuevo('h3','','Las que más esperaron'));r.lentas.forEach(function(x){var b=nuevo('button','fila-t');b.type='button';b.appendChild(nuevo('span','',(x.nombre||'Persona')+' · '+(REDES[x.red]||x.red)));b.appendChild(nuevo('b','',duracion(x.min)));
 var c=CHATS.filter(function(y){return y.id===x.id})[0];if(c)b.onclick=function(){abrir(c)};else b.disabled=true;z.appendChild(b)})}
 z.appendChild(nuevo('p','nota-t',r.chats+' de '+r.total+' chats con movimiento en el periodo'+(r.hayMas?' (solo entre los 50 más recientes)':'')+', hasta 50 mensajes cada uno. Incluye las respuestas de la IA; el saludo automático no cuenta.'))
 }).catch(function(e){if(mio!==turno)return;hilo.textContent='';hilo.appendChild(nuevo('p','nada','No se pudo calcular: '+e.message))})}
+function tabla(z,titulo,cabeza,filas){z.appendChild(nuevo('h3','',titulo));var t=nuevo('table','tabla'),tr=nuevo('tr');cabeza.forEach(function(x){tr.appendChild(nuevo('th','',x))});t.appendChild(tr);
+filas.forEach(function(f){var tr=nuevo('tr');f.forEach(function(x){tr.appendChild(nuevo('td','',String(x)))});t.appendChild(tr)});z.appendChild(t)}
+// Volumen, horas, equipo, etapas y etiquetas; el archivo lleva solo conteos, sin nombres de clientes.
+function masReportes(z,r,barras){
+var k=nuevo('div','kpis'),pico=Math.max.apply(null,r.horas),hp=r.horas.indexOf(pico);
+[['Mensajes recibidos',String(r.recibidos),'en el periodo'],['Mensajes enviados',String(r.enviados),'incluye la IA'],['En horario de atención',duracion(r.habil),'respuesta típica'],['Hora con más mensajes',pico?hp+':00':'—',pico?pico+' recibidos':'']].forEach(function(x){var d=nuevo('div','kpi');d.appendChild(nuevo('small','',x[0]));d.appendChild(nuevo('b','',x[1]));d.appendChild(nuevo('span','',x[2]));k.appendChild(d)});z.appendChild(k);
+if(pico){z.appendChild(nuevo('h3','','A qué hora escriben'));var g=nuevo('div','horas');r.horas.forEach(function(n,h){var i=nuevo('i');i.style.height=(n*100/pico)+'%';i.title=h+':00 · '+n;g.appendChild(i)});g.setAttribute('role','img');g.setAttribute('aria-label','Mensajes recibidos por hora; el máximo es a las '+hp+':00');z.appendChild(g);var pie=nuevo('div','horas-pie');['0 h','6 h','12 h','18 h','23 h'].forEach(function(x){pie.appendChild(nuevo('span','',x))});z.appendChild(pie)}
+if(r.volumen.length)tabla(z,'Mensajes por red',['Red','Recibidos','Enviados'],r.volumen.map(function(x){return [REDES[x.red]||x.red,x.recibidos,x.enviados]}));
+if(r.equipo.length)tabla(z,'Por responsable',['Responsable','Chats','Sin contestar','Resueltos'],r.equipo.map(function(x){return [x.nombre,x.chats,x.esperando,x.resueltos]}));
+if(r.etapas.length)barras('Chats por etapa',r.etapas.map(function(x){return [x[0],x[1],String(x[1])]}));
+if(r.etiquetas.length)barras('Etiquetas más usadas',r.etiquetas.map(function(x){return [x[0],x[1],String(x[1])]}));
+var b=nuevo('button','btn','Descargar en Excel (CSV)');b.type='button';b.onclick=function(){
+var f=[['Reporte','Fundiseños',r.dias+' días'],['Indicador','Valor'],['Mensajes recibidos',r.recibidos],['Mensajes enviados',r.enviados],['Respuestas medidas',r.respuestas],['Respuesta típica (min)',r.mediana],['Respuesta típica en horario (min)',r.habil],['Sin contestar',r.esperando],[],['Red','Recibidos','Enviados']].concat(r.volumen.map(function(x){return [REDES[x.red]||x.red,x.recibidos,x.enviados]}),[[],['Hora','Recibidos']],r.horas.map(function(n,h){return [h,n]}),[[],['Responsable','Chats','Sin contestar','Resueltos']],r.equipo.map(function(x){return [x.nombre,x.chats,x.esperando,x.resueltos]}));
+var t=f.map(function(x){return x.map(function(v){v=String(v===null||v===undefined?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
+var a=nuevo('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='reporte-fundisenos-'+diaGye()+'.csv';a.click()};z.appendChild(b)}
+// Bienvenida y menú: lo que se envía solo al primer mensaje de un contacto nuevo.
+function verAutomatico(){abierto='';var mio=++turno;caja.classList.add('abierto');$('chats-escribir').hidden=$('chats-ficha').hidden=true;verFicha();cabecera('Respuesta automática','Primer mensaje de un contacto nuevo por WhatsApp','','');
+hilo.textContent='';hilo.appendChild(nuevo('p','nada','Cargando…'));
+pedir({que:'bienvenida'}).then(function(r){if(mio!==turno)return;var c=r.bienvenida;hilo.textContent='';var z=nuevo('div','auto');hilo.appendChild(z);
+function campo(t,el){var l=nuevo('label','',t);l.appendChild(el);z.appendChild(l);return el}
+var si=nuevo('input');si.type='checkbox';si.checked=c.activo;var ls=nuevo('label','interruptor');ls.appendChild(si);ls.appendChild(document.createTextNode('Enviar bienvenida y menú'));z.appendChild(ls);
+var dentro=campo('En horario de atención',nuevo('textarea'));dentro.value=c.dentro;var fuera=campo('Fuera de horario',nuevo('textarea'));fuera.value=c.fuera;
+var ops=campo('Opciones del menú (una por línea, hasta 8)',nuevo('textarea'));ops.value=c.opciones.join('\n');
+z.appendChild(nuevo('b','','Horario de atención (deja vacío un día cerrado)'));var horas={};
+[['semana','Lunes a viernes'],['sabado','Sábado'],['domingo','Domingo']].forEach(function(x){var d=nuevo('div','dias');d.appendChild(nuevo('span','',x[1]));horas[x[0]]=[0,1].map(function(i){var h=nuevo('input');h.type='time';h.value=c.horario[x[0]][i];h.setAttribute('aria-label',x[1]+(i?' hasta':' desde'));d.appendChild(h);return h});var l=z.appendChild(d)});
+z.appendChild(nuevo('b','','Así lo verá el cliente'));var ver=nuevo('p','globo taller vista-previa');z.appendChild(ver);
+function pintar(){ver.textContent=dentro.value.trim()+'\n\n'+ops.value.split('\n').map(function(o){return o.trim()}).filter(String).slice(0,8).map(function(o,i){return (i+1)+'. '+o}).join('\n')}
+dentro.oninput=ops.oninput=pintar;pintar();
+var g=nuevo('button','btn fuerte','Guardar'),aviso=nuevo('small');g.type='button';aviso.setAttribute('role','status');
+g.onclick=function(){g.disabled=true;aviso.textContent='Guardando…';var par=function(k){return [horas[k][0].value,horas[k][1].value]};
+pedir({que:'bienvenida',guardar:{activo:si.checked,dentro:dentro.value,fuera:fuera.value,opciones:ops.value.split('\n'),horario:{semana:par('semana'),sabado:par('sabado'),domingo:par('domingo')}}}).then(function(x){g.disabled=false;aviso.textContent=x.bienvenida.activo?'Guardado. Está encendida.':'Guardado. Está apagada.'}).catch(function(e){g.disabled=false;aviso.textContent='No se guardó: '+e.message})};
+z.appendChild(g);z.appendChild(aviso);
+z.appendChild(nuevo('p','nota-t','Sale una sola vez por contacto, con las mismas reglas de la IA: no a excluidos, no a contactos con historial y no si alguien del taller ya escribió. Si la enciendes, apaga el saludo y el mensaje de ausencia de WhatsApp Business para que no salgan dos.'))
+}).catch(function(e){if(mio!==turno)return;hilo.textContent='';hilo.appendChild(nuevo('p','nada','No se pudo cargar: '+e.message))})}
+$('chats-auto').onclick=verAutomatico;
 $('chats-tiempos').onclick=function(){verTiempos(7)};$('chats-buscar').oninput=pintarLista;
 $('chats-atras').onclick=function(){caja.classList.remove('abierto')};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!caja.hidden)cerrar()});
