@@ -33,6 +33,7 @@ jobs:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           CLAVE_PANEL: ${{ secrets.CLAVE_PANEL }}
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+          RESPALDO_TOKEN: ${{ secrets.RESPALDO_TOKEN }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: sitio
